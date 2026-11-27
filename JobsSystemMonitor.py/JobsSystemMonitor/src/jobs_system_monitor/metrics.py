@@ -32,6 +32,9 @@ class Snapshot:
     network_name: str = "自动"
     sampled_at: float = 0.0
     error: str = ""
+    gpu_detail_key: str = ""
+    gpu_error: str = ""
+    error_details: tuple[tuple[str, str], ...] = ()
 
 
 def format_rate(value: float | None) -> str:
@@ -118,6 +121,8 @@ class _GPUReading:
     percent: float | None = None
     name: str = "GPU"
     detail: str = "此系统暂不支持 GPU 利用率"
+    detail_key: str = "gpu_unsupported"
+    error: str = ""
 
 
 def _parse_macos_gpu(data: bytes) -> _GPUReading:
@@ -141,9 +146,11 @@ def _parse_macos_gpu(data: bytes) -> _GPUReading:
         if isinstance(children, list):
             stack.extend(children)
     if not readings:
-        return _GPUReading(detail="当前 macOS / GPU 驱动未公开利用率；不需要管理员权限")
+        return _GPUReading(detail="当前 macOS / GPU 驱动未公开利用率；不需要管理员权限",
+                           detail_key="gpu_macos_unavailable")
     value, name = max(readings, key=lambda reading: reading[0])
-    return _GPUReading(value, name, "IORegistry 驱动利用率；多 GPU 取最忙设备")
+    return _GPUReading(value, name, "IORegistry 驱动利用率；多 GPU 取最忙设备",
+                       "gpu_macos_reading")
 
 
 _ENGINE_INSTANCE = re.compile(
@@ -164,12 +171,14 @@ def _aggregate_windows_gpu(items: Iterable[tuple[str, float]]) -> _GPUReading:
         key = (match["luid"].lower(), match["physical"], match["engine"])
         engines[key] = engines.get(key, 0.0) + value
     if not engines:
-        return _GPUReading(detail="Windows GPU Engine 尚无有效数据，等待驱动或下一次采样")
+        return _GPUReading(detail="Windows GPU Engine 尚无有效数据，等待驱动或下一次采样",
+                           detail_key="gpu_windows_waiting")
     busiest, value = max(engines.items(), key=lambda pair: pair[1])
     return _GPUReading(
         min(100.0, value),
         f"GPU {busiest[1]}",
         "Windows GPU Engine；逐引擎合计进程后取最忙引擎 / 设备（WDDM 2.x）",
+        "gpu_windows_reading",
     )
 
 
@@ -236,7 +245,8 @@ class _WindowsGPU:
     def sample(self) -> _GPUReading:
         status = self._pdh.PdhCollectQueryData(self._query)
         if status in {self._NO_DATA, self._NO_INSTANCE}:
-            return _GPUReading(detail="Windows GPU Engine 暂无数据，等待驱动或下一次采样")
+            return _GPUReading(detail="Windows GPU Engine 暂无数据，等待驱动或下一次采样",
+                               detail_key="gpu_windows_waiting")
         self._check(status, "GPU 采样")
         size = ctypes.c_uint32(0)
         count = ctypes.c_uint32(0)
@@ -244,7 +254,8 @@ class _WindowsGPU:
             self._counter, self._FORMAT, ctypes.byref(size), ctypes.byref(count), None
         )
         if status in {self._NO_DATA, self._NO_INSTANCE} or (not status and not count.value):
-            return _GPUReading(detail="Windows GPU Engine 等待有效计数器")
+            return _GPUReading(detail="Windows GPU Engine 等待有效计数器",
+                               detail_key="gpu_windows_waiting")
         if status != self._MORE_DATA:
             self._check(status, "读取 GPU 计数器大小")
         # The list of process instances can grow between the size and data requests.
@@ -259,7 +270,8 @@ class _WindowsGPU:
             if status == self._MORE_DATA:
                 continue
             if status in {self._NO_DATA, self._NO_INSTANCE}:
-                return _GPUReading(detail="Windows GPU Engine 暂无有效计数器")
+                return _GPUReading(detail="Windows GPU Engine 暂无有效计数器",
+                                   detail_key="gpu_windows_waiting")
             self._check(status, "读取 GPU 计数器")
             if count.value * ctypes.sizeof(_CounterItem) > allocated_size:
                 raise OSError("GPU 计数器条目数量超出缓冲区")
@@ -298,7 +310,8 @@ class _GPUProbe:
             elif sys.platform == "win32":
                 if self._native is None:
                     self._native = _WindowsGPU()
-                    self._last = _GPUReading(detail="Windows GPU Engine 正在预热，等待下一次采样")
+                    self._last = _GPUReading(detail="Windows GPU Engine 正在预热，等待下一次采样",
+                                             detail_key="gpu_windows_waiting")
                 else:
                     self._last = self._native.sample()
                 self._next_probe = now + 1.0
@@ -307,7 +320,8 @@ class _GPUProbe:
                 self._next_probe = now + 60.0
         except (OSError, ValueError, TypeError, ExpatError, plistlib.InvalidFileException, subprocess.SubprocessError) as exc:
             self.close()
-            self._last = _GPUReading(detail=f"GPU 不可用，60 秒后重试：{exc}")
+            self._last = _GPUReading(detail=f"GPU 不可用，60 秒后重试：{exc}",
+                                     detail_key="gpu_retry", error=str(exc))
             self._next_probe = now + 60.0
         return self._last
 
@@ -364,6 +378,7 @@ class Collector:
     def sample(self) -> Snapshot:
         now = time.monotonic()
         errors = []
+        error_details = []
         cpu = memory = None
         used = total = 0
         try:
@@ -374,6 +389,7 @@ class Collector:
         except (OSError, psutil.Error) as exc:
             self._cpu_primed = False
             errors.append(f"CPU：{exc}")
+            error_details.append(("cpu_error", str(exc)))
         try:
             info = psutil.virtual_memory()
             memory = _percentage(info.percent)
@@ -382,6 +398,7 @@ class Collector:
             used = max(0, total - int(info.available))
         except (OSError, psutil.Error) as exc:
             errors.append(f"内存：{exc}")
+            error_details.append(("memory_error", str(exc)))
         try:
             upload, download, network = self._network(now)
         except (OSError, psutil.Error) as exc:
@@ -389,12 +406,14 @@ class Collector:
             upload = download = None
             network = self.interface or "自动"
             errors.append(f"网络：{exc}")
+            error_details.append(("network_error", str(exc)))
         gpu = self._gpu.sample(now)
         return Snapshot(
             cpu_percent=cpu, memory_percent=memory, memory_used=used, memory_total=total,
             upload_bps=upload, download_bps=download,
             gpu_percent=gpu.percent, gpu_name=gpu.name, gpu_detail=gpu.detail,
             network_name=network, sampled_at=time.time(), error="；".join(errors),
+            gpu_detail_key=gpu.detail_key, gpu_error=gpu.error, error_details=tuple(error_details),
         )
 
     def close(self) -> None:

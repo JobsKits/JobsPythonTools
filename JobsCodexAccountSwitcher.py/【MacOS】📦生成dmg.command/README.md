@@ -28,11 +28,15 @@ JobsCodexAccountSwitcher 的 MacOS 本机打包入口，用于生成本工具的
 './【MacOS】📦生成dmg.command'
 ```
 
-系统 zsh，及脚本检查的 Python / 打包工具；缺失工具按入口现有确认与复检流程准备。
+脚本使用系统 [**zsh**](https://www.zsh.org/) 和 [**Homebrew**](https://brew.sh/) 管理的 [**Python**](https://www.python.org/) 3.11 或更高版本。
 
-先显示源码内置自述，再按入口与内层构建器的现有确认流程继续；Ctrl+C 或提示中的取消操作停止。环境检查、清理、构建及结果处理各自保留真实失败状态。
+- 阅读自述后按回车准备环境。输入任意非空内容（含空格）后回车可取消。
+- 系统已有健康 Homebrew 时，脚本单独询问是否更新。直接回车跳过更新并检查本机 Python。输入任意字符（含空格）后回车执行 `brew update`，更新范围为 Homebrew 本体和公式索引。更新失败会记入日志并复检 Homebrew，复检通过后继续检查 Python。
+- 缺少健康 Homebrew 时，按提示选择安装位置。输入精确大写 `YES` 选择系统标准目录，其它输入或直接回车选择用户目录。
+- 缺少兼容 Python 时，按回车安装或修复当前所需公式，任意非空输入后回车取消流程。符合版本与标准库要求的 Python 可直接复用。
+- 环境就绪后，按内层构建器提示确认清理和打包。任何阶段都可按 `Ctrl+C` 取消。
 
-`【MacOS】📦生成dmg.command` 支持 `--help` 时仅显示用法；实际构建请使用上面的命令。
+`--help` 仅显示用法。
 
 ## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、产物、日志与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 

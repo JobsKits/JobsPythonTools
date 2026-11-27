@@ -1,0 +1,562 @@
+[
+  {
+    "language": "zh_CN",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      132,
+      40
+    ],
+    "wrapped": false,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "zh_CN",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      132,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "zh_TW",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      132,
+      40
+    ],
+    "wrapped": false,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "zh_TW",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      132,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "bo",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      235,
+      63
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "bo",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      235,
+      63
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "en",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      251,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "en",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      251,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ja",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      186,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ja",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      186,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "fr",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "fr",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "es",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "es",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "de",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      260,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "de",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      260,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ru",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ru",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ko",
+    "theme": "light",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      151,
+      40
+    ],
+    "wrapped": false,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ko",
+    "theme": "light",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      151,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "zh_CN",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      132,
+      40
+    ],
+    "wrapped": false,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "zh_CN",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      132,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "zh_TW",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      132,
+      40
+    ],
+    "wrapped": false,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "zh_TW",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      132,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "bo",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      235,
+      63
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "bo",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      235,
+      63
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "en",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      251,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "en",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      251,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ja",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      186,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ja",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      186,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "fr",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "fr",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "es",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "es",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "de",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      260,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "de",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      260,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ru",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ru",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      260,
+      62
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ko",
+    "theme": "dark",
+    "window_width": 1500,
+    "font_px": 18,
+    "actions": [
+      151,
+      40
+    ],
+    "wrapped": false,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  },
+  {
+    "language": "ko",
+    "theme": "dark",
+    "window_width": 1120,
+    "font_px": 18,
+    "actions": [
+      151,
+      40
+    ],
+    "wrapped": true,
+    "bounds_ok": true,
+    "text_fits": true,
+    "enabled_disabled_ok": true
+  }
+]

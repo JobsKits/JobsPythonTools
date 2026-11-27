@@ -1,0 +1,128 @@
+{
+  "version": "2.0.3",
+  "qt_platform": "offscreen",
+  "network_used": false,
+  "source": "Actual PySide6 widgets and fictional demo report",
+  "languages": [
+    {
+      "language": "zh_CN",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-zh_CN.png"
+    },
+    {
+      "language": "zh_TW",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-zh_TW.png"
+    },
+    {
+      "language": "bo",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-bo.png"
+    },
+    {
+      "language": "en",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-en.png"
+    },
+    {
+      "language": "ja",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-ja.png"
+    },
+    {
+      "language": "fr",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-fr.png"
+    },
+    {
+      "language": "es",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-es.png"
+    },
+    {
+      "language": "de",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-de.png"
+    },
+    {
+      "language": "ru",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-ru.png"
+    },
+    {
+      "language": "ko",
+      "catalog_entries": 436,
+      "report_unchanged": true,
+      "graph_viewport_visible": true,
+      "window": [
+        1500,
+        980
+      ],
+      "screenshot": "GUI-ko.png"
+    }
+  ],
+  "compact_languages": [
+    "en",
+    "de",
+    "fr",
+    "bo"
+  ],
+  "export_languages": [
+    "en",
+    "bo"
+  ]
+}

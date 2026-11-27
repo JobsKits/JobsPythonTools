@@ -1,0 +1,255 @@
+{
+  "schema_version": "1.0",
+  "application": "JobsNetScope",
+  "started_at": "2026-11-20T07:42:30+00:00",
+  "status": "ready",
+  "checks": [
+    {
+      "name": "python_candidate",
+      "ok": false,
+      "detail": "/usr/bin/python3.13\npip: ModuleNotFoundError: No module named 'pip'\nPySide6: PackageNotFoundError: No package metadata was found for PySide6\nPySide6_Essentials: PackageNotFoundError: No package metadata was found for PySide6_Essentials\nPySide6_Addons: PackageNotFoundError: No package metadata was found for PySide6_Addons\nshiboken6: PackageNotFoundError: No package metadata was found for shiboken6\nscapy: PackageNotFoundError: No package metadata was found for scapy\nPyInstaller: PackageNotFoundError: No package metadata was found for pyinstaller\nqt_application_svg: Qt 包未通过，未尝试初始化窗口\npip_check: /usr/bin/python3.13: No module named pip\n",
+      "at": "2026-11-20T07:42:30+00:00"
+    },
+    {
+      "name": "python_candidate",
+      "ok": true,
+      "detail": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079/bin/python\n解释器、依赖、Qt 与 pip check 全部通过",
+      "at": "2026-11-20T07:42:30+00:00"
+    }
+  ],
+  "candidates": [
+    {
+      "identity": {
+        "executable": "/usr/bin/python3.13",
+        "version": [
+          3,
+          13,
+          5
+        ],
+        "releaselevel": "final",
+        "implementation": "cpython",
+        "architecture": "x86_64",
+        "bits": 64,
+        "platform": "linux",
+        "prefix": "/usr",
+        "base_prefix": "/usr",
+        "gil_disabled": false,
+        "debug": false
+      },
+      "checks": {
+        "pip": {
+          "ok": false,
+          "detail": "ModuleNotFoundError: No module named 'pip'"
+        },
+        "venv": {
+          "ok": true,
+          "detail": "venv"
+        },
+        "PySide6": {
+          "ok": false,
+          "detail": "PackageNotFoundError: No package metadata was found for PySide6"
+        },
+        "PySide6_Essentials": {
+          "ok": false,
+          "detail": "PackageNotFoundError: No package metadata was found for PySide6_Essentials"
+        },
+        "PySide6_Addons": {
+          "ok": false,
+          "detail": "PackageNotFoundError: No package metadata was found for PySide6_Addons"
+        },
+        "shiboken6": {
+          "ok": false,
+          "detail": "PackageNotFoundError: No package metadata was found for shiboken6"
+        },
+        "scapy": {
+          "ok": false,
+          "detail": "PackageNotFoundError: No package metadata was found for scapy"
+        },
+        "PyInstaller": {
+          "ok": false,
+          "detail": "PackageNotFoundError: No package metadata was found for pyinstaller"
+        },
+        "qt_application_svg": {
+          "ok": false,
+          "detail": "Qt 包未通过，未尝试初始化窗口"
+        },
+        "pip_check": {
+          "ok": false,
+          "detail": "/usr/bin/python3.13: No module named pip\n"
+        }
+      },
+      "returncode": 1,
+      "requested_executable": "/usr/bin/python3.13",
+      "compatible": true,
+      "compatibility_reason": "",
+      "versions": {},
+      "ok": false,
+      "error": "检查未通过"
+    },
+    {
+      "identity": {
+        "executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079/bin/python",
+        "version": [
+          3,
+          13,
+          5
+        ],
+        "releaselevel": "final",
+        "implementation": "cpython",
+        "architecture": "x86_64",
+        "bits": 64,
+        "platform": "linux",
+        "prefix": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079",
+        "base_prefix": "/usr",
+        "gil_disabled": false,
+        "debug": false
+      },
+      "checks": {
+        "pip": {
+          "ok": true,
+          "detail": "pip"
+        },
+        "venv": {
+          "ok": true,
+          "detail": "venv"
+        },
+        "PySide6": {
+          "ok": true,
+          "detail": "6.10.3 / 导入成功"
+        },
+        "PySide6_Essentials": {
+          "ok": true,
+          "detail": "6.10.3 / 导入成功"
+        },
+        "PySide6_Addons": {
+          "ok": true,
+          "detail": "6.10.3 / 导入成功"
+        },
+        "shiboken6": {
+          "ok": true,
+          "detail": "6.10.3 / 导入成功"
+        },
+        "scapy": {
+          "ok": true,
+          "detail": "2.8.0 / 导入成功；Packet/RawPcapReader 可用，未枚举网卡；捕获驱动与权限在嗅探时另检"
+        },
+        "PyInstaller": {
+          "ok": true,
+          "detail": "6.22.3 / 导入成功"
+        },
+        "qt_application_svg": {
+          "ok": true,
+          "detail": "QApplication / QWidget / SVG 像素渲染成功；platform=offscreen"
+        },
+        "pip_check": {
+          "ok": true,
+          "detail": "No broken requirements found.\n"
+        }
+      },
+      "returncode": 0,
+      "requested_executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079/bin/python",
+      "compatible": true,
+      "compatibility_reason": "",
+      "versions": {
+        "PySide6": "6.10.3",
+        "PySide6_Essentials": "6.10.3",
+        "PySide6_Addons": "6.10.3",
+        "shiboken6": "6.10.3",
+        "scapy": "2.8.0",
+        "pyinstaller": "6.22.3"
+      },
+      "ok": true
+    }
+  ],
+  "commands": [],
+  "operation": "build",
+  "host": {
+    "platform": "linux",
+    "architecture": "x86_64",
+    "macos": ""
+  },
+  "cache": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope",
+  "requirements": [
+    "PySide6==6.10.3",
+    "scapy>=2.6,<3",
+    "pyinstaller>=6.14,<7"
+  ],
+  "parent_python": "/usr/bin/python3.13",
+  "updated_at": "2026-11-20T07:42:30+00:00",
+  "selected_python": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079/bin/python",
+  "selected": {
+    "identity": {
+      "executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079/bin/python",
+      "version": [
+        3,
+        13,
+        5
+      ],
+      "releaselevel": "final",
+      "implementation": "cpython",
+      "architecture": "x86_64",
+      "bits": 64,
+      "platform": "linux",
+      "prefix": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079",
+      "base_prefix": "/usr",
+      "gil_disabled": false,
+      "debug": false
+    },
+    "checks": {
+      "pip": {
+        "ok": true,
+        "detail": "pip"
+      },
+      "venv": {
+        "ok": true,
+        "detail": "venv"
+      },
+      "PySide6": {
+        "ok": true,
+        "detail": "6.10.3 / 导入成功"
+      },
+      "PySide6_Essentials": {
+        "ok": true,
+        "detail": "6.10.3 / 导入成功"
+      },
+      "PySide6_Addons": {
+        "ok": true,
+        "detail": "6.10.3 / 导入成功"
+      },
+      "shiboken6": {
+        "ok": true,
+        "detail": "6.10.3 / 导入成功"
+      },
+      "scapy": {
+        "ok": true,
+        "detail": "2.8.0 / 导入成功；Packet/RawPcapReader 可用，未枚举网卡；捕获驱动与权限在嗅探时另检"
+      },
+      "PyInstaller": {
+        "ok": true,
+        "detail": "6.22.3 / 导入成功"
+      },
+      "qt_application_svg": {
+        "ok": true,
+        "detail": "QApplication / QWidget / SVG 像素渲染成功；platform=offscreen"
+      },
+      "pip_check": {
+        "ok": true,
+        "detail": "No broken requirements found.\n"
+      }
+    },
+    "returncode": 0,
+    "requested_executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079/bin/python",
+    "compatible": true,
+    "compatibility_reason": "",
+    "versions": {
+      "PySide6": "6.10.3",
+      "PySide6_Essentials": "6.10.3",
+      "PySide6_Addons": "6.10.3",
+      "shiboken6": "6.10.3",
+      "scapy": "2.8.0",
+      "pyinstaller": "6.22.3"
+    },
+    "ok": true
+  },
+  "repaired": false
+}

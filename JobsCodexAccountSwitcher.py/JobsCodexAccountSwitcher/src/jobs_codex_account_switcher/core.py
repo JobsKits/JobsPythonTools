@@ -173,10 +173,19 @@ class Vault:
         for key, item in profiles.items():
             if item['label'] == label and key != who['key']:
                 raise SwitchError('该名称属于另一个账户，请使用不同名称。')
-        profiles[who['key']] = dict(who, label=label, auth=base64.b64encode(raw).decode(),
-                                   updated=datetime.now(timezone.utc).isoformat())
-        self.save()
-        return who['key']
+        key = who['key']
+        old = profiles.get(key)
+        profiles[key] = dict(who, label=label, auth=base64.b64encode(raw).decode(),
+                             updated=datetime.now(timezone.utc).isoformat())
+        try:
+            self.save()
+        except Exception:
+            if old is None:
+                del profiles[key]
+            else:
+                profiles[key] = old
+            raise
+        return key
 
 
 class FileSwitcher:

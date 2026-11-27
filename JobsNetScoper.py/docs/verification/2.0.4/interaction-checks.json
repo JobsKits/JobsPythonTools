@@ -1,0 +1,436 @@
+{
+  "version": "2.0.4",
+  "network_used": false,
+  "external_clients_opened": false,
+  "logo": [
+    {
+      "frame": 0,
+      "hovered": false,
+      "angle": 0.0,
+      "caption": "未悬停 · 静止"
+    },
+    {
+      "frame": 1,
+      "hovered": false,
+      "angle": 0.0,
+      "caption": "未悬停 · 静止"
+    },
+    {
+      "frame": 2,
+      "hovered": false,
+      "angle": 0.0,
+      "caption": "未悬停 · 静止"
+    },
+    {
+      "frame": 3,
+      "hovered": false,
+      "angle": 0.0,
+      "caption": "未悬停 · 静止"
+    },
+    {
+      "frame": 4,
+      "hovered": false,
+      "angle": 0.0,
+      "caption": "未悬停 · 静止"
+    },
+    {
+      "frame": 5,
+      "hovered": false,
+      "angle": 0.0,
+      "caption": "未悬停 · 静止"
+    },
+    {
+      "frame": 6,
+      "hovered": false,
+      "angle": 0.0,
+      "caption": "未悬停 · 静止"
+    },
+    {
+      "frame": 7,
+      "hovered": false,
+      "angle": 0.0,
+      "caption": "未悬停 · 静止"
+    },
+    {
+      "frame": 8,
+      "hovered": true,
+      "angle": 9.72,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 9,
+      "hovered": true,
+      "angle": 19.56,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 10,
+      "hovered": true,
+      "angle": 34.2,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 11,
+      "hovered": true,
+      "angle": 47.64,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 12,
+      "hovered": true,
+      "angle": 57.6,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 13,
+      "hovered": true,
+      "angle": 72.24,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 14,
+      "hovered": true,
+      "angle": 81.0,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 15,
+      "hovered": true,
+      "angle": 95.76,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 16,
+      "hovered": true,
+      "angle": 109.32,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 17,
+      "hovered": true,
+      "angle": 119.28,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 18,
+      "hovered": true,
+      "angle": 134.16,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 19,
+      "hovered": true,
+      "angle": 142.92,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 20,
+      "hovered": true,
+      "angle": 157.8,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 21,
+      "hovered": true,
+      "angle": 171.24,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 22,
+      "hovered": true,
+      "angle": 181.08,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 23,
+      "hovered": true,
+      "angle": 195.96,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 24,
+      "hovered": true,
+      "angle": 204.6,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 25,
+      "hovered": true,
+      "angle": 219.24,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 26,
+      "hovered": true,
+      "angle": 229.2,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 27,
+      "hovered": true,
+      "angle": 242.64,
+      "caption": "鼠标移入 · 顺时针旋转"
+    },
+    {
+      "frame": 28,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 29,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 30,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 31,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 32,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 33,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 34,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 35,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 36,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 37,
+      "hovered": false,
+      "angle": 242.64,
+      "caption": "鼠标移开 · 停在当前角度"
+    },
+    {
+      "frame": 38,
+      "hovered": true,
+      "angle": 253.56,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 39,
+      "hovered": true,
+      "angle": 262.08,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 40,
+      "hovered": true,
+      "angle": 276.72,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 41,
+      "hovered": true,
+      "angle": 286.44,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 42,
+      "hovered": true,
+      "angle": 299.88,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 43,
+      "hovered": true,
+      "angle": 314.4,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 44,
+      "hovered": true,
+      "angle": 324.12,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 45,
+      "hovered": true,
+      "angle": 337.56,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 46,
+      "hovered": true,
+      "angle": 347.4,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 47,
+      "hovered": true,
+      "angle": 2.16,
+      "caption": "再次移入 · 继续旋转"
+    },
+    {
+      "frame": 48,
+      "hovered": false,
+      "angle": 2.16,
+      "caption": "鼠标移开 · 停止"
+    },
+    {
+      "frame": 49,
+      "hovered": false,
+      "angle": 2.16,
+      "caption": "鼠标移开 · 停止"
+    },
+    {
+      "frame": 50,
+      "hovered": false,
+      "angle": 2.16,
+      "caption": "鼠标移开 · 停止"
+    },
+    {
+      "frame": 51,
+      "hovered": false,
+      "angle": 2.16,
+      "caption": "鼠标移开 · 停止"
+    },
+    {
+      "frame": 52,
+      "hovered": false,
+      "angle": 2.16,
+      "caption": "鼠标移开 · 停止"
+    },
+    {
+      "frame": 53,
+      "hovered": false,
+      "angle": 2.16,
+      "caption": "鼠标移开 · 停止"
+    },
+    {
+      "frame": 54,
+      "hovered": false,
+      "angle": 2.16,
+      "caption": "鼠标移开 · 停止"
+    },
+    {
+      "frame": 55,
+      "hovered": false,
+      "angle": 2.16,
+      "caption": "鼠标移开 · 停止"
+    }
+  ],
+  "connections": [
+    {
+      "language": "zh_CN",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    },
+    {
+      "language": "zh_TW",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    },
+    {
+      "language": "bo",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    },
+    {
+      "language": "en",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    },
+    {
+      "language": "ja",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    },
+    {
+      "language": "fr",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    },
+    {
+      "language": "es",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    },
+    {
+      "language": "de",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    },
+    {
+      "language": "ru",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    },
+    {
+      "language": "ko",
+      "size": [
+        680,
+        520
+      ],
+      "address_preview_correct": true,
+      "no_dispatch": true
+    }
+  ],
+  "logo_toggle_and_hidden_stop": true
+}

@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.build-venv/
+.venv/
+build-logs/
+*.lnk
+JobsNetScope.app
+JobsNetScope.dmg

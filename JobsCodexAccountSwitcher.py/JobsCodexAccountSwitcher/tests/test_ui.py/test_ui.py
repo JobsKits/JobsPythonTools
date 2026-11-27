@@ -715,7 +715,7 @@ class UITests(unittest.TestCase):
         window = Window(root, QSettings(str(root / 'enrollment-ui.ini'), QSettings.Format.IniFormat))
         window.vault = Vault(root / 'enrollment.enc', 'enrollment-pass-123456')
         window.cli.setText(str(cli))
-        with patch('jobs_codex_account_switcher.app.QInputDialog.getText', return_value=('新增账户', True)):
+        with patch.object(Window, 'prompt_text', return_value=('新增账户', True)):
             window.enroll()
         deadline = time.monotonic() + 5
         while window.login_process and time.monotonic() < deadline:
@@ -732,22 +732,28 @@ class UITests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             settings = QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat)
-            with patch('jobs_codex_account_switcher.app.QInputDialog.getText') as prompt:
+            with patch.object(Window, 'prompt_text') as prompt:
                 window = Window(root, settings)
                 prompt.assert_not_called()
             self.assertIsNotNone(window.vault)
             self.assertFalse(window.password_protection.isChecked())
-            self.assertTrue(all(button.isEnabled() for button in window.buttons))
-            with patch('jobs_codex_account_switcher.app.QInputDialog.getText', side_effect=[('ui-password-123456', True), ('ui-password-123456', True)]):
+            self.assertEqual([button.isEnabled() for button in window.buttons], [True, True, False])
+            with patch.object(Window, 'prompt_text', side_effect=[('ui-password-123456', True), ('ui-password-123456', True)]):
                 window.password_protection.setChecked(True)
             self.assertTrue(window.vault.protected)
             window.close()
             locked = Window(root, settings)
             self.assertIsNone(locked.vault)
-            with patch('jobs_codex_account_switcher.app.QInputDialog.getText', return_value=('ui-password-123456', True)):
-                locked.unlock()
+            with patch.object(Window, 'prompt_text', return_value=('wrong', True)), patch.object(locked, 'message') as message:
+                locked.unlock_button.click()
+                message.assert_called_once()
+            self.assertIsNone(locked.vault)
+            self.assertFalse(any(button.isEnabled() for button in locked.buttons))
+            with patch.object(Window, 'prompt_text', return_value=('ui-password-123456', True)):
+                locked.unlock_button.click()
             self.assertTrue(locked.password_protection.isChecked())
-            with patch('jobs_codex_account_switcher.app.QInputDialog.getText') as prompt:
+            self.assertIn('账户库已解锁', locked.status.text())
+            with patch.object(Window, 'prompt_text') as prompt:
                 locked.password_protection.setChecked(False)
                 prompt.assert_not_called()
             self.assertFalse(Vault.needs_password(root / 'accounts.enc'))
@@ -760,7 +766,7 @@ class UITests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
-            with patch('jobs_codex_account_switcher.app.QInputDialog.getText', return_value=('', False)):
+            with patch.object(Window, 'prompt_text', return_value=('', False)):
                 window.password_protection.setChecked(True)
             self.assertFalse(window.password_protection.isChecked())
             self.assertFalse(window.vault.protected)
@@ -786,11 +792,11 @@ class UITests(unittest.TestCase):
             window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
             key = window.vault.capture('原备注', auth('rename-test'))
             window.refresh()
-            with patch('jobs_codex_account_switcher.app.QInputDialog.getText', return_value=('新备注', True)):
+            with patch.object(Window, 'prompt_text', return_value=('新备注', True)):
                 window.rename_account(key)
             self.assertEqual(window.list.currentItem().data(Qt.ItemDataRole.UserRole), key)
             self.assertTrue(window.list.currentItem().text().startswith('新备注'))
-            with patch('jobs_codex_account_switcher.app.QInputDialog.getText', return_value=('取消备注', False)):
+            with patch.object(Window, 'prompt_text', return_value=('取消备注', False)):
                 window.rename_account(key)
             self.assertEqual(window.vault.data['profiles'][key]['label'], '新备注')
             window.close()
@@ -815,7 +821,7 @@ class UITests(unittest.TestCase):
             self.assertEqual(window.selected(), b)
             window.list.setCurrentItem(first)
             def choose_switch(menu, point):
-                self.assertEqual([a.text() for a in menu.actions()], ['切换账户并启动 Codex', '更改备注', '', '刷新缓存状态'])
+                self.assertEqual([a.text() for a in menu.actions()], ['切换账户并启动 Codex', '启动 Codex', '更改备注', '', '刷新缓存状态'])
                 menu.actions()[0].trigger()
             menu = QMenu(window)
             with patch('jobs_codex_account_switcher.app.QMenu', return_value=menu), patch.object(menu, 'exec', lambda point: choose_switch(menu, point)), patch.object(window, 'switch') as switch:
@@ -840,7 +846,10 @@ class UITests(unittest.TestCase):
             with patch('jobs_codex_account_switcher.app.QMenu', return_value=menu), patch.object(menu, 'exec', choose), patch.object(window, 'refresh') as refresh:
                 window.account_menu(QPoint(10, 10))
                 refresh.assert_called_once()
-            window.list.addItems([f'测试账户 {i}' for i in range(100)])
+            from test_core import auth
+            for index in range(100):
+                window.vault.capture(f'测试账户 {index}', auth(f'test-scroll-{index}'))
+            window.refresh()
             self.app.processEvents()
             bar = window.list.verticalScrollBar()
             self.assertGreater(bar.maximum(), 0)
@@ -852,6 +861,162 @@ class UITests(unittest.TestCase):
             for removed in ('回滚上次切换', '已在桌面核验成功，完成切换', '刷新缓存状态'):
                 self.assertNotIn(removed, buttons)
             window.close()
+
+    def test_open_vault_refreshes_and_selection_controls_delete(self):
+        from test_core import auth
+        from PySide6.QtCore import QPoint, Qt
+        from PySide6.QtTest import QTest
+        from jobs_codex_account_switcher.core import SwitchError
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
+            self.assertEqual(window.account_view.currentWidget(), window.empty_view)
+            self.assertFalse(window.buttons[2].isEnabled())
+            key = window.vault.capture('示例账户', auth('selection-test'))
+            window.unlock_button.click()
+            self.assertIn('已刷新账户列表', window.status.text())
+            self.assertEqual(window.account_view.currentWidget(), window.list)
+            self.assertFalse(window.buttons[2].isEnabled())
+            window.show()
+            self.app.processEvents()
+            window.list.setCurrentRow(0)
+            self.assertEqual(window.selected(), key)
+            self.assertTrue(window.buttons[2].isEnabled())
+            window.unlock_button.click()
+            self.assertEqual(window.selected(), key)
+            QTest.mouseClick(window.list.viewport(), Qt.MouseButton.LeftButton,
+                             pos=QPoint(8, window.list.viewport().height() - 5))
+            with self.assertRaises(SwitchError):
+                window.selected()
+            self.assertFalse(window.buttons[2].isEnabled())
+            window.close()
+
+    @unittest.skipIf(sys.platform == 'win32', '测试夹具使用 POSIX shebang')
+    def test_cancel_timeout_and_retry_enrollment(self):
+        from test_core import auth
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cli = root / 'waiting-codex'
+            auth_bytes = auth('cancelled-account')
+            cli.write_text(
+                f'#!{sys.executable}\n'
+                'import os, pathlib, time\n'
+                f'pathlib.Path(os.environ["CODEX_HOME"], "auth.json").write_bytes({auth_bytes!r})\n'
+                'time.sleep(30)\n'
+            )
+            cli.chmod(0o700)
+            window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
+            window.vault.capture('已保存账户', auth('existing-account'))
+            window.refresh()
+            window.list.setCurrentRow(0)
+            window.show()
+            window.cli.setText(str(cli))
+            for cancel, feedback in ((window.cancel_button.click, '已取消本次浏览器授权'),
+                                     (window.expire_enrollment, '浏览器授权超时')):
+                with patch.object(window, 'prompt_text', return_value=('等待取消', True)):
+                    window.buttons[0].click()
+                self.assertTrue(window.cancel_button.isVisible())
+                self.assertTrue(window.login_process.waitForStarted(5000))
+                auth_file = Path(window.login_temp.name) / 'auth.json'
+                deadline = time.monotonic() + 5
+                while not auth_file.exists() and time.monotonic() < deadline:
+                    self.app.processEvents()
+                    time.sleep(0.01)
+                self.assertTrue(auth_file.exists())
+                self.assertTrue(all(not button.isEnabled() for button in window.buttons))
+                with patch.object(window, 'message') as message:
+                    cancel()
+                    deadline = time.monotonic() + 5
+                    while window.login_process and time.monotonic() < deadline:
+                        self.app.processEvents()
+                        time.sleep(0.01)
+                    message.assert_not_called()
+                self.assertIsNone(window.login_process)
+                self.assertFalse(list(root.glob('enroll-*')))
+                self.assertEqual(len(window.vault.data['profiles']), 1)
+                self.assertFalse(window.cancel_button.isVisible())
+                self.assertTrue(all(button.isEnabled() for button in window.buttons))
+                self.assertIn(feedback, window.status.text())
+            window.close()
+
+    def test_failed_to_start_restores_actions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cli = root / 'broken.exe'
+            cli.write_text('This is not an executable.')
+            window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
+            window.cli.setText(str(cli))
+            with patch.object(window, 'prompt_text', return_value=('添加失败', True)), \
+                    patch.object(window, 'message') as message:
+                window.buttons[0].click()
+                deadline = time.monotonic() + 5
+                while window.login_process and time.monotonic() < deadline:
+                    self.app.processEvents()
+                    time.sleep(0.01)
+                message.assert_called_once()
+            self.assertIsNone(window.login_process)
+            self.assertFalse(list(root.glob('enroll-*')))
+            self.assertEqual([button.isEnabled() for button in window.buttons], [True, True, False])
+            window.close()
+
+    def test_launch_current_does_not_switch_or_replace_files(self):
+        from test_core import auth
+        from PySide6.QtWidgets import QMenu
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            home = root / 'codex'
+            home.mkdir()
+            auth_file = home / 'auth.json'
+            original = auth('current')
+            auth_file.write_bytes(original)
+            program = root / ('Example.app' if sys.platform == 'darwin' else 'Example.exe')
+            program.touch()
+            window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
+            window.home.setText(str(home))
+            window.program.setText(str(program))
+            window.vault.capture('另一个账户', auth('other'))
+            window.refresh()
+            window.show()
+            self.app.processEvents()
+            menu = QMenu(window)
+            with patch('jobs_codex_account_switcher.app.QMenu', return_value=menu), \
+                    patch.object(menu, 'exec', lambda _: menu.actions()[1].trigger()), \
+                    patch('jobs_codex_account_switcher.app.launch') as launch, \
+                    patch('jobs_codex_account_switcher.app.close_app') as close:
+                window.account_menu(window.list.visualItemRect(window.list.item(0)).center())
+                deadline = time.monotonic() + 5
+                while window.switch_worker and time.monotonic() < deadline:
+                    self.app.processEvents()
+                    time.sleep(0.01)
+                launch.assert_called_once_with(program)
+                close.assert_not_called()
+                self.assertIsNone(window.switch_worker)
+            self.assertEqual(auth_file.read_bytes(), original)
+            window.close()
+
+    def test_language_controls_retranslate_and_persist(self):
+        from jobs_codex_account_switcher.app import PANEL_TITLE
+        from jobs_codex_account_switcher.localization import LANGUAGES, translate
+        from PySide6.QtWidgets import QLabel
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = str(root / 'prefs.ini')
+            window = Window(root, QSettings(path, QSettings.Format.IniFormat))
+            self.assertEqual(window.language_combo.count(), 10)
+            for index, language in enumerate(LANGUAGES):
+                window.language_combo.setCurrentIndex(index)
+                self.assertIn(translate(language, PANEL_TITLE), [label.text() for label in window.findChildren(QLabel)])
+                self.assertEqual(window.buttons[0].text(), translate(language, '添加账户（独立浏览器授权）'))
+            if sys.platform == 'darwin':
+                self.assertEqual(window.windowTitle(), '')
+            window.close()
+            reopened = Window(root, QSettings(path, QSettings.Format.IniFormat))
+            self.assertEqual(reopened.language_combo.currentData(), window.language_combo.currentData())
+            reopened.close()
 
     def test_visual_preview(self):
         window = Window(Path(self.temp.name), QSettings(str(Path(self.temp.name) / 'ui.ini'), QSettings.Format.IniFormat))

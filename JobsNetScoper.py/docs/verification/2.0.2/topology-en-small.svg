@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="268.111mm" height="231.775mm"
+ viewBox="0 0 760 657"
+ xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.2" baseProfile="tiny">
+<title>JobsNetScope logical network topology — Demo data</title>
+<desc>Device icons represent display categories; logical relationships do not confirm physical wiring.
+generated_at=2026-11-20T08:39:58+00:00</desc>
+<defs>
+</defs>
+<g fill="none" stroke="black" stroke-width="1" fill-rule="evenodd" stroke-linecap="square" stroke-linejoin="bevel" >
+
+<g fill="#edf1f5" fill-opacity="1" stroke="none" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="10.5" font-weight="400" font-style="normal" 
+>
+<rect x="0" y="0" width="760" height="657"/>
+</g>
+
+<g fill="none" stroke="#172b3b" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="23" font-weight="600" font-style="normal" 
+>
+<text fill="#172b3b" fill-opacity="1" stroke="none" xml:space="preserve" x="24" y="40.9219" font-family="Noto Sans" font-size="23" font-weight="600" font-style="normal" 
+ >JobsNetScope · Logical network topology · Demo data</text>
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#5c6e7d" fill-opacity="1" stroke="none" xml:space="preserve" x="24" y="71.6406" font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+ >Wi-Fi (demo)   /   192.168.10.0/24   /   Report time: 11/20/26 4:39 PM</text>
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.87879,0,0,2.87879,143.939,154.333)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+</g>
+
+<g fill="#f5f7fa" fill-opacity="1" stroke="#dce3eb" stroke-opacity="1" stroke-dasharray="4.4,2.2" stroke-dashoffset="0" stroke-width="1.1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.87879,0,0,2.87879,143.939,154.333)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M0,11 C0,4.92487 4.92487,0 11,0 L153,0 C159.075,0 164,4.92487 164,11 L164,49 C164,55.0751 159.075,60 153,60 L11,60 C4.92487,60 0,55.0751 0,49 L0,11"/>
+</g>
+
+<g fill="#bbdce9" fill-opacity="1" stroke="none" transform="matrix(1.43939,0,0,1.43939,166.97,168.727)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<circle cx="40" cy="17" r="9"/>
+</g>
+
+<g fill="none" stroke="#172b3b" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1.43939,0,0,1.43939,166.97,168.727)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<circle cx="40" cy="17" r="9"/>
+</g>
+
+<g fill="#d7e4ed" fill-opacity="1" stroke="none" transform="matrix(1.43939,0,0,1.43939,166.97,168.727)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<circle cx="17" cy="58" r="9"/>
+</g>
+
+<g fill="none" stroke="#172b3b" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1.43939,0,0,1.43939,166.97,168.727)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<circle cx="17" cy="58" r="9"/>
+</g>
+
+<g fill="#d7e4ed" fill-opacity="1" stroke="none" transform="matrix(1.43939,0,0,1.43939,166.97,168.727)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<circle cx="63" cy="58" r="9"/>
+</g>
+
+<g fill="none" stroke="#172b3b" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1.43939,0,0,1.43939,166.97,168.727)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<circle cx="63" cy="58" r="9"/>
+</g>
+
+<g fill="none" stroke="#7b97ad" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1.43939,0,0,1.43939,166.97,168.727)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="nonzero" d="M36,25 L21,50 M44,25 L59,50 M27,58 L53,58"/>
+</g>
+
+<g fill="#71abc5" fill-opacity="1" stroke="none" transform="matrix(1.43939,0,0,1.43939,166.97,168.727)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<circle cx="40" cy="17" r="3"/>
+</g>
+
+<g fill="#f5f7fa" fill-opacity="1" stroke="#dce3eb" stroke-opacity="1" stroke-dasharray="4.4,2.2" stroke-dashoffset="0" stroke-width="1.1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.87879,0,0,2.87879,143.939,154.333)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+</g>
+
+<g fill="#f5f7fa" fill-opacity="1" stroke="#172b3b" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.87879,0,0,2.87879,143.939,154.333)"
+font-family="Noto Sans" font-size="12" font-weight="600" font-style="normal" 
+>
+<text fill="#172b3b" fill-opacity="1" stroke="none" xml:space="preserve" x="59.4063" y="18.1406" font-family="Noto Sans" font-size="12" font-weight="600" font-style="normal" 
+ >Logical subnet</text>
+</g>
+
+<g fill="#f5f7fa" fill-opacity="1" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.87879,0,0,2.87879,143.939,154.333)"
+font-family="Noto Sans" font-size="10" font-weight="400" font-style="normal" 
+>
+<text fill="#5c6e7d" fill-opacity="1" stroke="none" xml:space="preserve" x="65.6719" y="35.875" font-family="Noto Sans" font-size="10" font-weight="400" font-style="normal" 
+ >192.168.10.0/24</text>
+</g>
+
+<g fill="#f5f7fa" fill-opacity="1" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.87879,0,0,2.87879,143.939,154.333)"
+font-family="Noto Sans" font-size="9" font-weight="400" font-style="normal" 
+>
+<text fill="#5c6e7d" fill-opacity="1" stroke="none" xml:space="preserve" x="5.9375" y="53.4844" font-family="Noto Sans" font-size="9" font-weight="400" font-style="normal" 
+ >Address group · Not a physical dev…</text>
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.87879,0,0,2.87879,143.939,154.333)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+</g>
+
+<g fill="none" stroke="#087f8c" stroke-opacity="1" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="24,591 48,591 " />
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#5c6e7d" fill-opacity="1" stroke="none" xml:space="preserve" x="56" y="595.641" font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+ >Local configuration</text>
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-dasharray="8,8" stroke-dashoffset="0" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="202,591 226,591 " />
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#5c6e7d" fill-opacity="1" stroke="none" xml:space="preserve" x="234" y="595.641" font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+ >Inferred subnet memb…</text>
+</g>
+
+<g fill="none" stroke="#11764b" stroke-opacity="1" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="380,591 404,591 " />
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#5c6e7d" fill-opacity="1" stroke="none" xml:space="preserve" x="412" y="595.641" font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+ >Observed communicat…</text>
+</g>
+
+<g fill="none" stroke="#946009" stroke-opacity="1" stroke-dasharray="8,8" stroke-dashoffset="0" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="558,591 582,591 " />
+</g>
+
+<g fill="none" stroke="#5c6e7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#5c6e7d" fill-opacity="1" stroke="none" xml:space="preserve" x="590" y="595.641" font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+ >LLDP advertisement</text>
+<text fill="#5c6e7d" fill-opacity="1" stroke="none" xml:space="preserve" x="24" y="626.141" font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+ >A logical subnet is not a switch; address membership, communication, and protocol advertisements do not confirm physical</text>
+<text fill="#5c6e7d" fill-opacity="1" stroke="none" xml:space="preserve" x="24" y="643.141" font-family="Noto Sans" font-size="12" font-weight="400" font-style="normal" 
+ >wiring.</text>
+</g>
+</g>
+</svg>

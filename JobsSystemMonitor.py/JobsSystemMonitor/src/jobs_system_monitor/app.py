@@ -682,14 +682,16 @@ from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from .appearance import apply_appearance
 from . import __version__
+from .icons import asset_path
+from .localization import DEFAULT_LANGUAGE, normalize_language, translate
 from .metrics import Collector, Snapshot, format_percent, format_rate
+from .traffic import TrafficCollector, TrafficSnapshot
 from .ui import CompactBar, MonitorPanel, status_image
 from .windows_bar import TaskbarPlacement
 
 
 def resource_icon() -> QIcon:
-    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
-    return QIcon(str(base / "assets" / "icon.png"))
+    return QIcon(str(asset_path("icon.png")))
 
 
 class Sampler(QThread):
@@ -729,12 +731,86 @@ class Sampler(QThread):
                     self.ready.emit(collector.sample())
                 except Exception as exc:
                     logging.exception("采集失败")
-                    self.ready.emit(Snapshot(error=f"采集失败：{exc}，可点击重新采集"))
+                    self.ready.emit(Snapshot(error=f"采集失败：{exc}，可点击重新采集",
+                                             error_details=(("sampling_failed", str(exc)),)))
                 self._wake.wait(interval)
                 self._wake.clear()
         finally:
             if collector is not None:
                 collector.close()
+
+
+class TrafficSampler(QThread):
+    """Collect process traffic separately so a slow probe cannot stall the status bar."""
+
+    ready = Signal(int, object)
+
+    def __init__(self, interval: float) -> None:
+        super().__init__()
+        self._condition = threading.Condition()
+        self._active = False
+        self._stopping = False
+        self._interval = interval
+        self._generation = 0
+
+    def configure(self, active: bool, interval: float, reset: bool = False) -> int:
+        with self._condition:
+            if active != self._active or reset:
+                self._generation += 1
+            self._active = active
+            self._interval = interval
+            self._condition.notify_all()
+            return self._generation
+
+    def stop(self) -> None:
+        with self._condition:
+            self._stopping = True
+            self._condition.notify_all()
+
+    def run(self) -> None:
+        collector = None
+        current = -1
+        try:
+            while True:
+                with self._condition:
+                    if self._stopping:
+                        break
+                    generation = self._generation
+                    active = self._active
+                    interval = self._interval
+                if not active or current != generation:
+                    if collector is not None:
+                        try:
+                            collector.close()
+                        except Exception:
+                            logging.exception("停止进程流量采集失败，将重试")
+                            if active:
+                                self.ready.emit(generation, TrafficSnapshot(status="failed"))
+                            with self._condition:
+                                if not self._stopping and generation == self._generation:
+                                    self._condition.wait(interval if active else 5.0)
+                            continue
+                        collector = None
+                    current = generation
+                if active:
+                    try:
+                        if collector is None:
+                            collector = TrafficCollector()
+                        snapshot = collector.sample()
+                    except Exception:
+                        logging.exception("进程流量采集失败")
+                        snapshot = TrafficSnapshot(status="failed")
+                    self.ready.emit(generation, snapshot)
+                with self._condition:
+                    if self._stopping or generation != self._generation or interval != self._interval:
+                        continue
+                    self._condition.wait(interval if active else None)
+        finally:
+            if collector is not None:
+                try:
+                    collector.close()
+                except Exception:
+                    logging.exception("退出时未能释放进程流量采集资源")
 
 
 class Controller(QObject):
@@ -746,6 +822,7 @@ class Controller(QObject):
         self.theme = str(self.settings.value("theme", "system"))
         if self.theme not in ("system", "light", "dark"):
             self.theme = "system"
+        self.language = normalize_language(self.settings.value("language", DEFAULT_LANGUAGE))
         try:
             self.interval = float(self.settings.value("interval", 1.0))
         except (TypeError, ValueError):
@@ -762,27 +839,28 @@ class Controller(QObject):
         self.tray = None
         self.placement = TaskbarPlacement() if sys.platform == "win32" and native else None
         self.panel = MonitorPanel(self.theme, self.interval, self.interface,
-                                  self.bar_enabled, sys.platform == "win32")
-        self.panel.setWindowIcon(resource_icon())
+                                  self.bar_enabled, sys.platform == "win32", self.language)
+        self.icon = resource_icon()
+        self.panel.setWindowIcon(self.icon)
         self.bar = CompactBar()
         self.menu = QMenu()
-        show_action = QAction("查看监控详情", self.menu)
-        show_action.triggered.connect(self.show_panel)
-        self.menu.addAction(show_action)
-        reset_action = QAction("重置监控条位置", self.menu)
-        reset_action.triggered.connect(self.reset_position)
-        self.menu.addAction(reset_action)
-        retry_action = QAction("重新采集", self.menu)
-        retry_action.triggered.connect(self.retry)
-        self.menu.addAction(retry_action)
-        self.menu.addSeparator()
-        quit_action = QAction("退出 Jobs System Monitor", self.menu)
-        quit_action.triggered.connect(self.quit)
-        self.menu.addAction(quit_action)
+        self.menu_actions = {}
+        for key, callback in (
+            ("show_details", self.show_panel), ("reset_bar_position", self.reset_position),
+            ("retry", self.retry), ("quit_app", self.quit),
+        ):
+            if key == "quit_app":
+                self.menu.addSeparator()
+            action = QAction(self._tr(key), self.menu)
+            action.triggered.connect(callback)
+            self.menu.addAction(action)
+            self.menu_actions[key] = action
+        self.bar.setToolTip(self._tr("bar_tooltip"))
         self.bar.activated.connect(self.show_panel)
         self.bar.menu_requested.connect(lambda point: self.menu.popup(point))
         self.bar.moved.connect(self.save_position)
         self.panel.theme_changed.connect(self.change_theme)
+        self.panel.language_changed.connect(self.change_language)
         self.panel.interval_changed.connect(self.change_interval)
         self.panel.interface_changed.connect(self.change_interface)
         self.panel.bar_changed.connect(self.change_bar)
@@ -795,6 +873,10 @@ class Controller(QObject):
             self.setup_status()
         self.worker = Sampler(self.interface, self.interval)
         self.worker.ready.connect(self.refresh)
+        self.traffic_worker = TrafficSampler(self.interval)
+        self._traffic_generation = self.traffic_worker.configure(self.panel.isVisible(), self.interval)
+        self.traffic_worker.ready.connect(self.refresh_traffic)
+        self.panel.traffic_visibility_changed.connect(self.change_traffic_visibility)
         self.position_timer = QTimer(self)
         self.position_timer.setInterval(1000)
         self.position_timer.timeout.connect(self.position_bar)
@@ -803,25 +885,31 @@ class Controller(QObject):
         self.position_timer.start()
         # 初始化成功后才启动线程，避免半初始化对象退出时仍有采集线程。
         self.worker.start()
+        self.traffic_worker.start()
+
+    def _tr(self, key: str, **values) -> str:
+        return translate(self.language, key, **values)
 
     def setup_status(self) -> None:
         if sys.platform == "darwin":
             try:
                 from .macos_status import MacStatusItem
                 self.mac_status = MacStatusItem(self.show_panel)
-                self.mac_status.update(status_image(self.snapshot), "Jobs System Monitor · 点击查看")
+                self.mac_status.update(status_image(self.snapshot),
+                                       f"Jobs System Monitor · {self._tr('click_to_view')}")
                 return
             except Exception:
                 logging.exception("原生菜单栏初始化失败，使用托盘入口")
         if QSystemTrayIcon.isSystemTrayAvailable():
-            self.tray = QSystemTrayIcon(resource_icon(), self)
+            self.tray = QSystemTrayIcon(self.icon, self)
             self.tray.setContextMenu(self.menu)
             self.tray.setToolTip("Jobs System Monitor")
             self.tray.activated.connect(self.tray_activated)
             self.tray.show()
         else:
             self.panel.show()
-            self.panel.note.setText("系统托盘不可用，请保留监控条以便重新打开详情。")
+            self.panel.tray_unavailable = True
+            self.panel.note.setText(self._tr("no_tray"))
             self.change_bar(True)
 
     def tray_activated(self, reason) -> None:
@@ -842,13 +930,18 @@ class Controller(QObject):
         self.panel.refresh(snapshot)
         self.bar.snapshot = snapshot
         self.bar.update()
+        self.refresh_status(snapshot)
+
+    def refresh_status(self, snapshot: Snapshot) -> None:
+        gpu_detail = (self._tr(snapshot.gpu_detail_key, error=snapshot.gpu_error)
+                      if snapshot.gpu_detail_key else self._tr("gpu_waiting"))
         tooltip = (
             f"CPU {format_percent(snapshot.cpu_percent)} · GPU {format_percent(snapshot.gpu_percent)}"
             f" · MEM {format_percent(snapshot.memory_percent)}\n"
             f"↑ {format_rate(snapshot.upload_bps)}  ↓ {format_rate(snapshot.download_bps)}\n"
-            f"{snapshot.gpu_detail}"
+            f"{gpu_detail}"
         )
-        self.bar.setToolTip(tooltip + "\n单击查看详情；拖动调整位置；右键打开菜单")
+        self.bar.setToolTip(tooltip + "\n" + self._tr("bar_tooltip"))
         if self.mac_status:
             try:
                 self.mac_status.update(status_image(snapshot), tooltip)
@@ -856,6 +949,23 @@ class Controller(QObject):
                 logging.exception("菜单栏刷新失败")
         if self.tray:
             self.tray.setToolTip(tooltip)
+
+    def change_language(self, value: str) -> None:
+        self.language = normalize_language(value)
+        self.settings.setValue("language", self.language)
+        self.panel.set_language(self.language)
+        for key, action in self.menu_actions.items():
+            action.setText(self._tr(key))
+        self.refresh_status(self.snapshot)
+
+    def change_traffic_visibility(self, active: bool) -> None:
+        self._traffic_generation = self.traffic_worker.configure(active, self.interval)
+        if active and not self._quitting:
+            self.panel.traffic.refresh(TrafficSnapshot())
+
+    def refresh_traffic(self, generation: int, snapshot: TrafficSnapshot) -> None:
+        if not self._quitting and generation == self._traffic_generation:
+            self.panel.traffic.refresh(snapshot)
 
     def refresh_theme(self, *_args) -> None:
         apply_appearance(self.theme)
@@ -870,6 +980,7 @@ class Controller(QObject):
         self.interval = interval
         self.settings.setValue("interval", interval)
         self.worker.configure(self.interface, self.interval)
+        self._traffic_generation = self.traffic_worker.configure(self.panel.isVisible(), interval)
 
     def change_interface(self, interface: str) -> None:
         self.interface = interface
@@ -878,6 +989,10 @@ class Controller(QObject):
 
     def retry(self) -> None:
         self.worker.configure(self.interface, self.interval, reset=True)
+        self._traffic_generation = self.traffic_worker.configure(
+            self.panel.isVisible(), self.interval, reset=True
+        )
+        self.panel.traffic.refresh(TrafficSnapshot())
 
     def change_bar(self, enabled: bool) -> None:
         self.bar_enabled = enabled
@@ -937,6 +1052,7 @@ class Controller(QObject):
         self.position_timer.stop()
         self.bar.hide()
         self.panel.hide()
+        self.traffic_worker.stop()
         self.worker.stop()
         self.worker.finished.connect(self.app.quit)
         if not self.worker.isRunning():
@@ -949,6 +1065,8 @@ class Controller(QObject):
         self.position_timer.stop()
         self.worker.stop()
         self.worker.wait()  # 子进程采集有超时，退出前等待释放 PDH 查询句柄。
+        self.traffic_worker.stop()
+        self.traffic_worker.wait()
         if self.mac_status:
             self.mac_status.close()
             self.mac_status = None
@@ -967,7 +1085,10 @@ def main(argv: list[str] | None = None) -> int:
         try:
             collector.sample()
             time.sleep(1)
-            print(json.dumps(asdict(collector.sample()), ensure_ascii=False, indent=2))
+            result = asdict(collector.sample())
+            for key in ("gpu_detail_key", "gpu_error", "error_details"):
+                result.pop(key)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
         finally:
             collector.close()
@@ -984,8 +1105,10 @@ def main(argv: list[str] | None = None) -> int:
     data_dir.mkdir(parents=True, exist_ok=True)
     lock = QLockFile(str(data_dir / "instance.lock"))
     lock.setStaleLockTime(0)
+    settings = QSettings()
+    language = normalize_language(settings.value("language", DEFAULT_LANGUAGE))
     if not lock.tryLock(0):
-        QMessageBox.information(None, "Jobs System Monitor", "监控已在运行，请点击菜单栏或托盘入口。")
+        QMessageBox.information(None, "Jobs System Monitor", translate(language, "already_running"))
         return 0
     handler = RotatingFileHandler(data_dir / "monitor.log", maxBytes=512 * 1024,
                                  backupCount=2, encoding="utf-8")
@@ -993,14 +1116,15 @@ def main(argv: list[str] | None = None) -> int:
                         format="%(asctime)s %(levelname)s %(message)s")
     controller = None
     try:
-        controller = Controller(app)
+        controller = Controller(app, settings=settings)
         if args.window or not controller.settings.value("has_opened", False, type=bool):
             controller.show_panel()
             controller.settings.setValue("has_opened", True)
         return app.exec()
     except Exception as exc:
         logging.exception("启动失败")
-        QMessageBox.critical(None, "启动失败", f"{exc}\n日志：{data_dir / 'monitor.log'}")
+        QMessageBox.critical(None, translate(language, "startup_failed"),
+                             f"{exc}\n{translate(language, 'log_path', path=data_dir / 'monitor.log')}")
         return 1
     finally:
         if controller is not None:

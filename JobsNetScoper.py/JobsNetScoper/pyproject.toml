@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jobs-netscoper"
+version = "2.1.1"
+description = "JobsNetScoper desktop GUI for evidence-aware local network topology and packet metadata"
+readme = "README.md"
+requires-python = ">=3.10,<3.15"
+dependencies = ["PySide6==6.10.3", "scapy>=2.6,<3"]
+license = {text = "MIT"}
+
+[project.optional-dependencies]
+sniff = ["scapy>=2.6,<3"]
+build = ["pyinstaller>=6.14,<7"]
+
+[project.scripts]
+netscope = "netscope.bootstrap:main"
+jobs-netscope-cli = "netscope.cli:main"
+jobs-netscoper-cli = "netscope.cli:main"
+
+[project.gui-scripts]
+jobs-netscope = "netscope.bootstrap:main"
+jobs-netscoper = "netscope.bootstrap:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+
+[tool.setuptools.package-data]
+netscope = ["assets/**/*"]
+
+[tool.setuptools.exclude-package-data]
+netscope = ["**/__pycache__/*", "**/*.pyc", "**/*.pyo"]

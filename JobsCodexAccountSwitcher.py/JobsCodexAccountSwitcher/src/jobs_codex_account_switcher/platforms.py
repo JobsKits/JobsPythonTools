@@ -45,15 +45,31 @@ def require_stopped():
 
 
 def launch(path: Path):
-    """只启动明确选择的 APP / EXE，不使用 shell 拼接。"""
+    """通过系统启动所选桌面应用，macOS 沿用桌面语言偏好。"""
     if not path.exists():
         raise SwitchError('请选择实际存在的桌面应用。')
-    if sys.platform == 'darwin' and path.suffix == '.app':
-        subprocess.run(['open', '-a', str(path)], check=True, timeout=15)
-    elif sys.platform == 'win32' and path.suffix.lower() == '.exe':
-        subprocess.Popen([str(path)], cwd=path.parent)
-    else:
-        raise SwitchError('macOS 请选择 .app，Windows 请选择 .exe。')
+    suffix = path.suffix.lower()
+    try:
+        if sys.platform == 'darwin' and suffix == '.app':
+            # open 会转发进程环境。让应用从系统和自身偏好读取语言。
+            desktop_env = {
+                name: value for name, value in os.environ.items()
+                if name not in ('LANG', 'LANGUAGE', 'AppleLanguages', 'AppleLocale')
+                and not name.startswith('LC_')
+            }
+            subprocess.run(
+                ['/usr/bin/open', str(path.absolute())],
+                env=desktop_env,
+                check=True,
+                timeout=15,
+            )
+            return
+        if sys.platform == 'win32' and suffix == '.exe':
+            subprocess.Popen([str(path)], cwd=path.parent)
+            return
+    except (OSError, subprocess.SubprocessError):
+        raise SwitchError('无法启动所选桌面应用。') from None
+    raise SwitchError('macOS 请选择 .app，Windows 请选择 .exe。')
 
 
 def app_processes(path: Path):

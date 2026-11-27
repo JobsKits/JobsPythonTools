@@ -37,43 +37,6 @@ function Test-JobsEnterChoiceBold {
     $property = $Host.UI.PSObject.Properties['SupportsVirtualTerminal']
     return ($null -ne $property -and [bool]$property.Value)
 }
-# 识别回车与非空输入选项的边界。
-function Get-JobsEnterChoiceParts {
-    param([string]$Text)
-    $red = '(?:(?:\u8f93\u5165)?(?:\u4efb\u610f(?:\u975e\u7a7a)?(?:\u5b57\u7b26|\u5185\u5bb9|\u6587\u5b57|\u8f93\u5165)?|\u975e\u7a7a(?:\u8f93\u5165|\u5b57\u7b26|\u5185\u5bb9)?|(?:\u5176\u5b83|\u5176\u4ed6)(?:\u975e\u7a7a)?(?:\u8f93\u5165|\u5185\u5bb9|\u5b57\u7b26)?))|(?:any\s+(?:(?:other|non[- ]empty)\s+)?(?:input|text|characters?)|non[- ]empty\s+input)|(?:type\s+(?:anything|any\s+(?:characters?|text|input)))'
-    $green = '(?:(?:\u76f4\u63a5|\u53ea\u9700|\u4ec5(?:\u9700)?|\u6309(?:\u4e0b)?|\u7a7a)?\s*\u56de\u8f66|(?:press\s+)?\bEnter\b(?!\s+(?:YES|REPAIR|CLEAN|CONTINUE)\b))'
-    $pattern = '(?is)(?<red>(?:' + $red + ')[^;\uFF1B\r\n]*?(?=[;\uFF1B\r\n]|\z))|(?<green>(?:' + $green + ')[^;\uFF1B\r\n]*?(?=(?:' + $red + ')|[;\uFF1B\r\n]|\z))'
-    $offset = 0
-    foreach ($match in [regex]::Matches($Text, $pattern)) {
-        if ($match.Index -gt $offset) { [pscustomobject]@{ Text = $Text.Substring($offset, $match.Index - $offset); Color = '' } }
-        $prefix = [regex]::Split($Text.Substring(0, $match.Index), '[;\uFF1B\r\n]')[-1]
-        $typed = $prefix -match '(?i)(?:\u8f93\u5165|\u952e\u5165|type|enter)\s*(?:\u5927\u5199\s*)?(?:YES|REPAIR|CLEAN|CONTINUE)\b|\u7cbe\u786e\u8f93\u5165|\u8f93\u5165[^;\uFF1B\r\n]*[\u540e\u518d]\s*$'
-        $color = if ($match.Groups['red'].Success) { 'Red' } elseif ($typed) { '' } else { 'Green' }
-        [pscustomobject]@{ Text = $match.Value; Color = $color }
-        $offset = $match.Index + $match.Length
-    }
-    if ($offset -lt $Text.Length) { [pscustomobject]@{ Text = $Text.Substring($offset); Color = '' } }
-}
-# 识别需要突出显示的询问题干。
-function Get-JobsQuestionChoiceParts {
-    param([string]$Text)
-    $plain = [regex]::Replace($Text, '\x1b\[[0-9;]*m', '')
-    $questionBody = $true
-    foreach ($part in @(Get-JobsEnterChoiceParts $plain)) {
-        $isOption = $part.Color -eq 'Red' -or $part.Color -eq 'Green'
-        foreach ($token in [regex]::Matches($part.Text, '[^；;/|，,、？?：:=＝（）()\[\]【】\r\n]+|[；;/|，,、？?：:=＝（）()\[\]【】\r\n]')) {
-            $value = $token.Value
-            $separator = $value -match '^[；;/|，,、？?：:=＝（）()\[\]【】\r\n]$'
-            $color = ''
-            if (-not $separator -and -not [string]::IsNullOrWhiteSpace($value)) {
-                if ($isOption) { $color = $part.Color }
-                elseif ($questionBody) { $color = 'Cyan' }
-            }
-            [pscustomobject]@{ Text = $value; Color = $color }
-        }
-        if ($isOption) { $questionBody = $false }
-    }
-}
 # 展示副本的URL范围；不改写请求、参数或机器输出。
 function Get-JobsUrlRanges {
     param([string]$Text)
@@ -101,21 +64,6 @@ function Get-JobsUrlRanges {
         [pscustomobject]@{ Start = $start; End = $start + $url.Length }
         $offset = $start + $url.Length
     }
-}
-# 临时遮蔽URL，避免地址中的Enter或标点参与选项识别。
-function Protect-JobsDisplayUrls {
-    param([string]$Text)
-    $builder = New-Object Text.StringBuilder
-    $tokens = New-Object 'Collections.Generic.List[object]'
-    $offset = 0; $number = 0
-    foreach ($range in @(Get-JobsUrlRanges $Text)) {
-        do { $number++; $token = [string][char]2 + 'U' + $number + [char]3 } while ($Text.Contains($token))
-        [void]$builder.Append($Text.Substring($offset, $range.Start - $offset)).Append($token)
-        $tokens.Add([pscustomobject]@{ Token = $token; Text = $Text.Substring($range.Start, $range.End - $range.Start) })
-        $offset = $range.End
-    }
-    [void]$builder.Append($Text.Substring($offset))
-    [pscustomobject]@{ Text = $builder.ToString(); Tokens = $tokens.ToArray() }
 }
 # 按可见字符映射原SGR；URL内部已有样式仍统一绿下划线，后文恢复原序列。
 function Format-JobsUrlText {
@@ -169,25 +117,17 @@ function Format-JobsUrlText {
 function Format-JobsDisplayText {
     param([AllowEmptyString()][string]$Text, [switch]$Question, [switch]$Color, [string]$BaseStyle = '')
     if (-not $Color) { return (Format-JobsUrlText $Text) }
-    $plain = Format-JobsUrlText $Text
-    $protected = Protect-JobsDisplayUrls $plain
-    $parts = if ($Question) { @(Get-JobsQuestionChoiceParts $protected.Text) } else { @(Get-JobsEnterChoiceParts $protected.Text) }
+
     $escape = [string][char]27
-    if (-not $Question -and @($parts | Where-Object { $_.Color }).Count -eq 0) {
-        $result = Format-JobsUrlText ($BaseStyle + $Text) -Color
-    } else {
-        $output = New-Object Text.StringBuilder
-        foreach ($part in $parts) {
-            $code = switch ($part.Color) { 'Red' { 31 } 'Green' { 32 } 'Cyan' { 36 } default { 0 } }
-            if ($code) { [void]$output.Append($escape + '[1;' + $code + 'm' + $part.Text + $escape + '[0m' + $BaseStyle) }
-            else { [void]$output.Append($BaseStyle + $part.Text) }
-        }
-        $formatted = $output.ToString()
-        foreach ($item in $protected.Tokens) { $formatted = $formatted.Replace($item.Token, $item.Text) }
-        $result = Format-JobsUrlText $formatted -Color
+    if ($Question) {
+        $plain = Format-JobsUrlText $Text
+        if ($plain.Length -eq 0) { return $plain }
+        return ($escape + '[1;31m' + $plain + $escape + '[0m')
     }
-    if ($BaseStyle) { $result += $escape + '[0m' }
-    return $result
+
+    $rendered = Format-JobsUrlText ($BaseStyle + $Text) -Color
+    if ($BaseStyle) { $rendered += $escape + '[0m' }
+    return $rendered
 }
 # 将调用者明确指定的ConsoleColor转为临时ANSI底色，函数结束后复位。
 function Get-JobsDisplayBaseStyle {

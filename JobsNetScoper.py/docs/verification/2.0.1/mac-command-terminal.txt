@@ -1,0 +1,6 @@
+环境体检：目标 Python 身份 / pip 与 venv / 实际包版本和导入 / Qt 应用与 SVG 渲染 / pip check。
+[未通过] python_candidate：/workspace/scratch/6a236219b044/.work/environment-e2e/ManagedPython/cpython-3.15.2-linux-x86_64-gnu/bin/python3
+需要 3.10 ≤ CPython < 3.15（PySide6 6.10.3 不支持 Python 3.15）
+[通过] python_candidate：/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python
+解释器、依赖、Qt 与 pip check 全部通过
+复用已通过体检的解释器：/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python（未安装或升级依赖）。

@@ -1,4 +1,7 @@
 """自动退出流程只使用模拟进程，不关闭开发宿主。"""
+import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -38,3 +41,46 @@ class ProcessSwitchTests(unittest.TestCase):
             worker.run()
         engine.switch.assert_not_called()
         launch.assert_not_called()
+
+    def test_macos_launch_opens_bundle_with_desktop_language_preferences(self):
+        caller_env = {
+            'LANG': 'en_US.UTF-8',
+            'LANGUAGE': 'en',
+            'LC_ALL': 'C',
+            'LC_MESSAGES': 'C',
+            'AppleLanguages': '(en)',
+            'AppleLocale': 'en_US',
+            'CODEX_HOME': '/test/custom-codex',
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            app_path = Path(folder) / '测试 App.app'
+            app_path.mkdir()
+            with (
+                patch.object(platforms.sys, 'platform', 'darwin'),
+                patch.dict(os.environ, caller_env, clear=True),
+                patch.object(platforms.subprocess, 'run') as run,
+            ):
+                platforms.launch(app_path)
+                self.assertEqual(dict(os.environ), caller_env)
+
+        run.assert_called_once_with(
+            ['/usr/bin/open', str(app_path)],
+            env={'CODEX_HOME': '/test/custom-codex'},
+            check=True,
+            timeout=15,
+        )
+
+    def test_launch_error_becomes_actionable_message(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app_path = Path(folder) / 'Demo.app'
+            app_path.mkdir()
+            with (
+                patch.object(platforms.sys, 'platform', 'darwin'),
+                patch.object(
+                    platforms.subprocess,
+                    'run',
+                    side_effect=subprocess.CalledProcessError(1, 'open'),
+                ),
+                self.assertRaisesRegex(SwitchError, '无法启动所选桌面应用'),
+            ):
+                platforms.launch(app_path)

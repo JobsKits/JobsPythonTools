@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "mode": "missing-pip",
+  "host_platform": "linux",
+  "parent": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+  "selected_identity": {
+    "executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079/bin/python",
+    "version": [
+      3,
+      13,
+      5
+    ],
+    "releaselevel": "final",
+    "implementation": "cpython",
+    "architecture": "x86_64",
+    "bits": 64,
+    "platform": "linux",
+    "prefix": "/workspace/scratch/6a236219b044/.work/environment-e2e/missing-pip/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154211-3b164079",
+    "base_prefix": "/usr",
+    "gil_disabled": false,
+    "debug": false
+  },
+  "package_versions": {
+    "PySide6": "6.10.3",
+    "PySide6_Essentials": "6.10.3",
+    "PySide6_Addons": "6.10.3",
+    "shiboken6": "6.10.3",
+    "scapy": "2.8.0",
+    "pyinstaller": "6.22.3"
+  },
+  "gui": {
+    "ok": true,
+    "version": "2.0.1",
+    "checks": {
+      "window_visible": true,
+      "demo_label_visible": true,
+      "demo_report": true,
+      "topology_drawn": true,
+      "terminal_readonly": true,
+      "terminal_contains_logs": true,
+      "task_finished": true,
+      "export_available": true
+    },
+    "node_count": 9,
+    "device_count": 7,
+    "qt_platform": "offscreen",
+    "theme": "system",
+    "source": "real Qt widget rendering; synthetic demo; no network discovery"
+  },
+  "installation_confirmations": 1,
+  "reuse_installs": 0,
+  "discovery_filter_for_first_run": false,
+  "elapsed_seconds": 22.39
+}

@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "parent_python": "3.15.2",
+  "selected_python": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python",
+  "source_gui_passed_before_build_prompt": true,
+  "cancel_kept_old_dist": true,
+  "dist_files_verified": 3,
+  "duplicate_pause": false,
+  "health_report": "/workspace/scratch/6a236219b044/JobsNetScope.py/build-logs/build-2026.11.20 15-44-08-5.environment.json",
+  "host_platform": "Linux, Qt offscreen"
+}

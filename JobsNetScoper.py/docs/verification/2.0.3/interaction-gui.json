@@ -1,0 +1,225 @@
+{
+  "version": "2.0.3",
+  "network_used": false,
+  "controls": [
+    {
+      "theme": "light",
+      "language": "zh_CN",
+      "action_size": [
+        116,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "light",
+      "language": "zh_TW",
+      "action_size": [
+        116,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "light",
+      "language": "bo",
+      "action_size": [
+        177,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "light",
+      "language": "en",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "light",
+      "language": "ja",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "light",
+      "language": "fr",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "light",
+      "language": "es",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "light",
+      "language": "de",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "light",
+      "language": "ru",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "light",
+      "language": "ko",
+      "action_size": [
+        145,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "zh_CN",
+      "action_size": [
+        116,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "zh_TW",
+      "action_size": [
+        116,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "bo",
+      "action_size": [
+        177,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "en",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "ja",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "fr",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "es",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "de",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "ru",
+      "action_size": [
+        178,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    },
+    {
+      "theme": "dark",
+      "language": "ko",
+      "action_size": [
+        145,
+        40
+      ],
+      "title_blank": true,
+      "header_no_overlap": true
+    }
+  ],
+  "tooltip": {
+    "owner": "sniff_button",
+    "tail": "top",
+    "gap": 7,
+    "text": "被动嗅探本接口可见流量",
+    "rect": [
+      4,
+      539,
+      180,
+      47
+    ]
+  },
+  "menu_captions": [
+    "复制",
+    "全选"
+  ],
+  "logo_frames_differ": true,
+  "logo_pauses_when_hidden": true,
+  "logo_user_toggle": true
+}

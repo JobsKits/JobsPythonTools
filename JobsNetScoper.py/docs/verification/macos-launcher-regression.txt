@@ -1,0 +1,39 @@
+JobsNetScope macOS launcher regression verification
+Run UTC: 2026-11-20T06:57:09.444246+00:00
+Scope: only this fix's 11 launcher tests; no full GUI/network suite rerun here.
+Previous 205-test validation is a separate historical record.
+Shell: zsh 5.9 (x86_64-debian-linux-gnu)
+Python: 3.12.14
+SHA256 【MacOS】启动网络拓扑.command: 5a36a12a22f2d8196676574ab0c3f5a200f8c9f49db65ea9bb564e6da9157c48
+SHA256 【MacOS】📦生成dmg.command: edc29234eec339a0c73f02dea6addb2e5f95ee50a8eda23909029eec9b33f695
+
+POSITIVE REGRESSION: actual zsh execution, 11 tests / 30 launcher scenarios
+Both original application launchers copied unchanged into temporary Chinese/space/emoji paths.
+An inert python3 recorder intercepts calls; no dependency installation or real build occurs.
+
+test_absolute_entry_from_delivery_root_uses_script_location (shell_launcher_regression_log.MacLauncherExecutionTests.test_absolute_entry_from_delivery_root_uses_script_location) ... ok
+test_absolute_entry_from_desktop_uses_script_location (shell_launcher_regression_log.MacLauncherExecutionTests.test_absolute_entry_from_desktop_uses_script_location) ... ok
+test_desktop_symlink_resolves_to_complete_delivery (shell_launcher_regression_log.MacLauncherExecutionTests.test_desktop_symlink_resolves_to_complete_delivery) ... ok
+test_entry_folder_accepts_absolute_and_relative_entry (shell_launcher_regression_log.MacLauncherExecutionTests.test_entry_folder_accepts_absolute_and_relative_entry) ... ok
+test_executable_shebang_entry_from_desktop (shell_launcher_regression_log.MacLauncherExecutionTests.test_executable_shebang_entry_from_desktop) ... ok
+test_existing_pythonpath_and_spaced_arguments_are_preserved (shell_launcher_regression_log.MacLauncherExecutionTests.test_existing_pythonpath_and_spaced_arguments_are_preserved) ... ok
+test_function_argzero_on_and_off_do_not_change_root (shell_launcher_regression_log.MacLauncherExecutionTests.test_function_argzero_on_and_off_do_not_change_root) ... ok
+test_missing_source_fails_before_python_and_reports_resolved_paths (shell_launcher_regression_log.MacLauncherExecutionTests.test_missing_source_fails_before_python_and_reports_resolved_paths) ... ok
+test_nonzero_python_exit_code_is_forwarded (shell_launcher_regression_log.MacLauncherExecutionTests.test_nonzero_python_exit_code_is_forwarded) ... ok
+test_relative_entry_from_desktop_and_delivery_root (shell_launcher_regression_log.MacLauncherExecutionTests.test_relative_entry_from_desktop_and_delivery_root) ... ok
+test_relative_symlink_target_resolves_to_complete_delivery (shell_launcher_regression_log.MacLauncherExecutionTests.test_relative_symlink_target_resolves_to_complete_delivery) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.507s
+
+OK
+
+NEGATIVE CONTROL: PASS (the historical bug was correctly rejected)
+Only in-memory fixture bytes were changed back to SCRIPT_DIR="${0:A:h}" inside initialize_paths.
+Both Desktop launcher subcases then returned 1 instead of 0 and were caught by the regression test.
+No application script or test source was modified for this negative control.
+
+INSTALLED-WHEEL LAYOUT: PASS (outer delivery absent -> class skipped cleanly, skipped=1).
+NO ZSH ENVIRONMENT: PASS (class raises SkipTest before creating execution fixtures).
+
+No network discovery, packet capture, dependency installation, or actual native build was performed by this test run.

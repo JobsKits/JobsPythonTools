@@ -1,0 +1,29 @@
+test_click_dispatches_selected_address_and_reports_only_request_acceptance (test_gui_connections.ConnectionDialogTests.test_click_dispatches_selected_address_and_reports_only_request_acceptance) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_demo_and_logical_nodes_are_blocked_even_if_slot_called (test_gui_connections.ConnectionDialogTests.test_demo_and_logical_nodes_are_blocked_even_if_slot_called) ... This plugin does not support propagateSizeHints()
+ok
+test_dispatch_false_or_exception_is_an_error_not_a_connection (test_gui_connections.ConnectionDialogTests.test_dispatch_false_or_exception_is_an_error_not_a_connection) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_invalid_ip_and_non_macos_afp_choice (test_gui_connections.ConnectionDialogTests.test_invalid_ip_and_non_macos_afp_choice) ... This plugin does not support propagateSizeHints()
+ok
+test_invalid_share_disables_action_and_direct_slot_does_not_dispatch (test_gui_connections.ConnectionDialogTests.test_invalid_share_disables_action_and_direct_slot_does_not_dispatch) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_opening_and_previewing_never_connects_and_device_name_is_plain (test_gui_connections.ConnectionDialogTests.test_opening_and_previewing_never_connects_and_device_name_is_plain) ... This plugin does not support propagateSizeHints()
+ok
+test_dispatch_revalidates_urls_before_any_os_call (test_gui_connections.ConnectionTargetsTests.test_dispatch_revalidates_urls_before_any_os_call) ... ok
+test_ip_cannot_be_a_url_hostname_credential_or_special_address (test_gui_connections.ConnectionTargetsTests.test_ip_cannot_be_a_url_hostname_credential_or_special_address) ... ok
+test_macos_delegates_smb_and_afp_to_native_url_handler (test_gui_connections.ConnectionTargetsTests.test_macos_delegates_smb_and_afp_to_native_url_handler) ... ok
+test_missing_handlers_are_failure_and_afp_is_macos_only (test_gui_connections.ConnectionTargetsTests.test_missing_handlers_are_failure_and_afp_is_macos_only) ... ok
+test_only_known_protocols_and_web_root_are_accepted (test_gui_connections.ConnectionTargetsTests.test_only_known_protocols_and_web_root_are_accepted) ... ok
+test_share_cannot_redirect_to_path_or_contain_credentials (test_gui_connections.ConnectionTargetsTests.test_share_cannot_redirect_to_path_or_contain_credentials) ... ok
+test_share_name_is_one_percent_encoded_component (test_gui_connections.ConnectionTargetsTests.test_share_name_is_one_percent_encoded_component) ... ok
+test_windows_uses_a_plain_unc_share_and_does_not_handle_passwords (test_gui_connections.ConnectionTargetsTests.test_windows_uses_a_plain_unc_share_and_does_not_handle_passwords) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.172s
+
+OK

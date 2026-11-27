@@ -1,0 +1,302 @@
+[
+  {
+    "language": "zh_CN",
+    "theme": "light",
+    "size": [
+      620,
+      432
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "zh_TW",
+    "theme": "light",
+    "size": [
+      620,
+      432
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "bo",
+    "theme": "light",
+    "size": [
+      620,
+      621
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "en",
+    "theme": "light",
+    "size": [
+      620,
+      476
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "ja",
+    "theme": "light",
+    "size": [
+      620,
+      459
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "fr",
+    "theme": "light",
+    "size": [
+      620,
+      482
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "es",
+    "theme": "light",
+    "size": [
+      620,
+      488
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "de",
+    "theme": "light",
+    "size": [
+      620,
+      482
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "ru",
+    "theme": "light",
+    "size": [
+      620,
+      519
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "ko",
+    "theme": "light",
+    "size": [
+      620,
+      432
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "zh_CN",
+    "theme": "dark",
+    "size": [
+      620,
+      432
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "zh_TW",
+    "theme": "dark",
+    "size": [
+      620,
+      432
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "bo",
+    "theme": "dark",
+    "size": [
+      620,
+      621
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "en",
+    "theme": "dark",
+    "size": [
+      620,
+      476
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "ja",
+    "theme": "dark",
+    "size": [
+      620,
+      459
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "fr",
+    "theme": "dark",
+    "size": [
+      620,
+      482
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "es",
+    "theme": "dark",
+    "size": [
+      620,
+      488
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "de",
+    "theme": "dark",
+    "size": [
+      620,
+      482
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "ru",
+    "theme": "dark",
+    "size": [
+      620,
+      519
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  },
+  {
+    "language": "ko",
+    "theme": "dark",
+    "size": [
+      620,
+      432
+    ],
+    "font_px": 18,
+    "title_px": 22,
+    "button_order": "close-left/connect-right",
+    "button_gap_from_note": 13,
+    "close_color": "#bf3343",
+    "close_text": "#ffffff",
+    "source": "actual Qt, fixture device, no network"
+  }
+]

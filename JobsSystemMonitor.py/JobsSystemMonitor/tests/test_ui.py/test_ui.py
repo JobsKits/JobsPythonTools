@@ -667,11 +667,14 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from PySide6.QtCore import QObject, QSettings, Qt, Signal
+from PySide6.QtCore import QAbstractAnimation, QObject, QSettings, Qt, Signal
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from jobs_system_monitor.app import Controller
+from jobs_system_monitor.localization import LANGUAGES, translate
 from jobs_system_monitor.metrics import Snapshot
+from jobs_system_monitor.traffic import ProcessTraffic, TrafficDetail, TrafficSnapshot
 from jobs_system_monitor.ui import MonitorPanel, status_image
 
 APP = QApplication.instance() or QApplication([])
@@ -727,6 +730,10 @@ class MonitorTests(unittest.TestCase):
             settings = QSettings(str(Path(directory) / "settings.ini"), QSettings.Format.IniFormat)
             controller = Controller(APP, settings=settings, native=False)
             controller.change_theme("dark")
+            controller.panel.language_switch.setCurrentIndex(
+                controller.panel.language_switch.findData("ja")
+            )
+            self.assertEqual(controller.menu_actions["quit_app"].text(), translate("ja", "quit_app"))
             controller.change_interval(2.0)
             controller.change_interface("en-test")
             self.assertEqual(controller.worker.config, ("en-test", 2.0, True))
@@ -734,6 +741,7 @@ class MonitorTests(unittest.TestCase):
             restarted = Controller(APP, settings=settings, native=False)
             self.assertEqual(restarted.theme, "dark")
             self.assertEqual(restarted.panel.theme.currentData(), "dark")
+            self.assertEqual(restarted.panel.language_switch.currentData(), "ja")
             self.assertEqual(restarted.interval, 2.0)
             self.assertEqual(restarted.interface, "en-test")
             restarted.cleanup()
@@ -744,6 +752,70 @@ class MonitorTests(unittest.TestCase):
                 item.bar.deleteLater()
                 item.deleteLater()
 
+    def test_traffic_double_click_retains_expansion_and_distinguishes_connections(self):
+        panel = MonitorPanel("system", 1, "", False, False)
+        view = panel.traffic
+        flow = TrafficDetail("flow", "TCP 127.0.0.1:6000", "connection", 12, None)
+        process = ProcessTraffic(123, "Example", "", "123:1", 512, 1024, (flow,))
+        view.refresh(TrafficSnapshot((process,), "ready"))
+        panel.show()
+        APP.processEvents()
+        row = view.tree.topLevelItem(0)
+        position = view.tree.visualItemRect(row).center()
+        QTest.mouseClick(view.tree.viewport(), Qt.MouseButton.LeftButton, pos=position)
+        QTest.mouseDClick(view.tree.viewport(), Qt.MouseButton.LeftButton, pos=position)
+        self.assertTrue(row.isExpanded())
+        self.assertEqual(row.childCount(), 2)
+        self.assertIn("线程", row.child(0).text(0))
+        self.assertEqual(row.child(1).text(0), flow.label)
+        self.assertEqual(row.child(1).text(2), "--")
+        view.refresh(TrafficSnapshot((ProcessTraffic(123, "Example", "", "123:1", 1024, 0, (flow,)),),
+                                     "ready"))
+        self.assertTrue(row.isExpanded())
+        self.assertEqual(row.text(1), "1.0 K/s")
+        for language in LANGUAGES:
+            panel.set_language(language)
+            self.assertEqual(view.tree.headerItem().text(1), translate(language, "upload"))
+            self.assertEqual(row.child(0).text(0), translate(language, "traffic_threads_unavailable"))
+            self.assertTrue(row.isExpanded())
+        view.refresh(TrafficSnapshot(status="permission_required"))
+        self.assertIs(view.pages.currentWidget(), view.empty)
+        self.assertTrue(view.empty_retry.isVisible())
+        panel.close()
+        panel.deleteLater()
+
+    def test_traffic_rows_follow_numeric_pid_across_refreshes(self):
+        panel = MonitorPanel("system", 1, "", False, False)
+        self.addCleanup(panel.deleteLater)
+        view = panel.traffic
+        tree = view.tree
+        pid_12 = ProcessTraffic(12, "First by rate", "", "12:1", 2000, 1000)
+        pid_2 = ProcessTraffic(2, "Second by rate", "", "2:1", 10, 20)
+        view.refresh(TrafficSnapshot((pid_12, pid_2), "ready"))
+        first = tree.topLevelItem(0)
+        selected = tree.topLevelItem(1)
+        self.assertIn("PID 2", first.text(0))
+        self.assertIn("PID 12", selected.text(0))
+        tree.setCurrentItem(selected)
+        selected.setExpanded(True)
+
+        pid_4 = ProcessTraffic(4, "New process", "", "4:1", 8000, 4000)
+        pid_12_idle = ProcessTraffic(12, pid_12.name, "", "12:1", 0, 0)
+        view.refresh(TrafficSnapshot((pid_4, pid_2, pid_12_idle), "ready"))
+        self.assertIs(tree.topLevelItem(0), first)
+        self.assertIn("PID 4", tree.topLevelItem(1).text(0))
+        self.assertIs(tree.topLevelItem(2), selected)
+        self.assertIs(tree.currentItem(), selected)
+        self.assertTrue(selected.isExpanded())
+        self.assertEqual(selected.text(1), "0 B/s")
+
+        view.refresh(TrafficSnapshot((pid_12_idle, pid_4), "ready"))
+        self.assertIs(tree.topLevelItem(1), selected)
+        view.refresh(TrafficSnapshot((pid_12, pid_4, pid_2), "ready"))
+        self.assertIn("PID 2", tree.topLevelItem(0).text(0))
+        self.assertIs(tree.topLevelItem(2), selected)
+        self.assertTrue(selected.isExpanded())
+
     def test_status_image_has_retina_scale_and_transparency(self):
         image = status_image(Snapshot(cpu_percent=27, gpu_percent=15, memory_percent=59,
                                       upload_bps=23.2 * 1024, download_bps=502 * 1024))
@@ -751,6 +823,47 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(image.width() / image.devicePixelRatio(), 280)
         self.assertEqual(image.pixelColor(0, 0).alpha(), 0)
         self.assertFalse(image.isNull())
+        for left in (5, 64, 122, 182):
+            with self.subTest(icon_left=left):
+                self.assertTrue(any(
+                    image.pixelColor(x, y).alpha()
+                    for x in range(left * 2, (left + 14) * 2)
+                    for y in range(5 * 2, 19 * 2)
+                ))
+
+    def test_header_labels_precede_controls_in_all_languages(self):
+        panel = MonitorPanel("dark", 1, "", False, False)
+        panel.show()
+        for language in LANGUAGES:
+            with self.subTest(language=language):
+                panel.set_language(language)
+                panel.resize(520, 735)
+                APP.processEvents()
+                widgets = (panel.theme_label, panel.theme, panel.language_label, panel.language_switch)
+                for left, right in zip(widgets, widgets[1:]):
+                    self.assertLess(left.geometry().right(), right.geometry().left())
+                self.assertEqual(panel.theme.currentData(), "dark")
+        panel.close()
+        panel.deleteLater()
+
+    def test_live_dot_breathes_only_while_sampling_and_visible(self):
+        panel = MonitorPanel("system", 1, "", False, False)
+        panel.show()
+        APP.processEvents()
+        pulse = panel.live_dot._pulse
+        self.assertEqual(pulse.state(), QAbstractAnimation.State.Stopped)
+        panel.refresh(Snapshot(cpu_percent=30))
+        self.assertEqual(pulse.state(), QAbstractAnimation.State.Running)
+        pulse.setCurrentTime(200)
+        panel.refresh(Snapshot(cpu_percent=32))
+        self.assertEqual(pulse.currentTime(), 200)
+        panel.refresh(Snapshot(error="unavailable"))
+        self.assertEqual(pulse.state(), QAbstractAnimation.State.Stopped)
+        panel.refresh(Snapshot(cpu_percent=20))
+        self.assertEqual(pulse.state(), QAbstractAnimation.State.Running)
+        panel.hide()
+        self.assertEqual(pulse.state(), QAbstractAnimation.State.Stopped)
+        panel.deleteLater()
 
     def test_changing_network_does_not_connect_different_adapter_histories(self):
         panel = MonitorPanel("system", 1, "", False, False)

@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "version": "2.0.4",
+  "checks": {
+    "window_visible": true,
+    "demo_label_visible": true,
+    "demo_report": true,
+    "topology_drawn": true,
+    "terminal_readonly": true,
+    "terminal_contains_logs": true,
+    "task_finished": true,
+    "export_available": true
+  },
+  "node_count": 9,
+  "device_count": 7,
+  "qt_platform": "offscreen",
+  "theme": "light",
+  "language": "zh_CN",
+  "language_choice": "zh_CN",
+  "source": "real Qt widget rendering; synthetic demo; no network discovery"
+}

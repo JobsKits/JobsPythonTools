@@ -1,0 +1,321 @@
+{
+  "schema_version": "1.0",
+  "application": "JobsNetScope",
+  "started_at": "2026-11-20T07:42:19+00:00",
+  "status": "ready",
+  "checks": [
+    {
+      "name": "python_candidate",
+      "ok": false,
+      "detail": "/workspace/scratch/6a236219b044/.work/environment-e2e/ManagedPython/cpython-3.15.2-linux-x86_64-gnu/bin/python3.15\n需要 3.10 ≤ CPython < 3.15（PySide6 6.10.3 不支持 Python 3.15）",
+      "at": "2026-11-20T07:42:19+00:00"
+    },
+    {
+      "name": "installation_authorized",
+      "ok": true,
+      "detail": "用户回车同意上述修复计划",
+      "at": "2026-11-20T07:42:19+00:00"
+    },
+    {
+      "name": "uv_reuse",
+      "ok": true,
+      "detail": "uv 0.13.9 (x86_64-unknown-linux-gnu) · /workspace/scratch/6a236219b044/.work/runtime-repair-tools/bin/uv",
+      "at": "2026-11-20T07:42:19+00:00"
+    },
+    {
+      "name": "managed_python",
+      "ok": true,
+      "detail": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Python/cpython-3.13-linux-x86_64-gnu/bin/python3.13 · [3, 13, 18]",
+      "at": "2026-11-20T07:42:25+00:00"
+    },
+    {
+      "name": "post_install_health",
+      "ok": true,
+      "detail": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python\n解释器、依赖、Qt 与 pip check 全部通过",
+      "at": "2026-11-20T07:42:51+00:00"
+    }
+  ],
+  "candidates": [
+    {
+      "identity": {
+        "executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/ManagedPython/cpython-3.15.2-linux-x86_64-gnu/bin/python3.15",
+        "version": [
+          3,
+          15,
+          2
+        ],
+        "releaselevel": "final",
+        "implementation": "cpython",
+        "architecture": "x86_64",
+        "bits": 64,
+        "platform": "linux",
+        "prefix": "/workspace/scratch/6a236219b044/.work/environment-e2e/ManagedPython/cpython-3.15.2-linux-x86_64-gnu",
+        "base_prefix": "/workspace/scratch/6a236219b044/.work/environment-e2e/ManagedPython/cpython-3.15.2-linux-x86_64-gnu",
+        "gil_disabled": false,
+        "debug": false
+      },
+      "checks": {
+        "pip": {
+          "ok": true,
+          "detail": "实际导入成功"
+        },
+        "venv": {
+          "ok": true,
+          "detail": "实际导入成功"
+        },
+        "ensurepip": {
+          "ok": true,
+          "detail": "实际导入成功"
+        }
+      },
+      "returncode": 0,
+      "requested_executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/ManagedPython/cpython-3.15.2-linux-x86_64-gnu/bin/python3.15",
+      "compatible": false,
+      "compatibility_reason": "需要 3.10 ≤ CPython < 3.15（PySide6 6.10.3 不支持 Python 3.15）"
+    },
+    {
+      "identity": {
+        "executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python",
+        "version": [
+          3,
+          13,
+          18
+        ],
+        "releaselevel": "final",
+        "implementation": "cpython",
+        "architecture": "x86_64",
+        "bits": 64,
+        "platform": "linux",
+        "prefix": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6",
+        "base_prefix": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Python/cpython-3.13.18-linux-x86_64-gnu",
+        "gil_disabled": false,
+        "debug": false
+      },
+      "checks": {
+        "pip": {
+          "ok": true,
+          "detail": "pip"
+        },
+        "venv": {
+          "ok": true,
+          "detail": "venv"
+        },
+        "PySide6": {
+          "ok": true,
+          "detail": "6.10.3 / 导入成功"
+        },
+        "PySide6_Essentials": {
+          "ok": true,
+          "detail": "6.10.3 / 导入成功"
+        },
+        "PySide6_Addons": {
+          "ok": true,
+          "detail": "6.10.3 / 导入成功"
+        },
+        "shiboken6": {
+          "ok": true,
+          "detail": "6.10.3 / 导入成功"
+        },
+        "scapy": {
+          "ok": true,
+          "detail": "2.8.0 / 导入成功；Packet/RawPcapReader 可用，未枚举网卡；捕获驱动与权限在嗅探时另检"
+        },
+        "PyInstaller": {
+          "ok": true,
+          "detail": "6.22.3 / 导入成功"
+        },
+        "qt_application_svg": {
+          "ok": true,
+          "detail": "QApplication / QWidget / SVG 像素渲染成功；platform=offscreen"
+        },
+        "pip_check": {
+          "ok": true,
+          "detail": "No broken requirements found.\n"
+        }
+      },
+      "returncode": 0,
+      "requested_executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python",
+      "compatible": true,
+      "compatibility_reason": "",
+      "versions": {
+        "PySide6": "6.10.3",
+        "PySide6_Essentials": "6.10.3",
+        "PySide6_Addons": "6.10.3",
+        "shiboken6": "6.10.3",
+        "scapy": "2.8.0",
+        "pyinstaller": "6.22.3"
+      },
+      "ok": true
+    }
+  ],
+  "commands": [
+    {
+      "stage": "私有 CPython 3.13 下载",
+      "argv": [
+        "/workspace/scratch/6a236219b044/.work/runtime-repair-tools/bin/uv",
+        "--no-config",
+        "python",
+        "install",
+        "cpython-3.13-linux-x86_64-gnu",
+        "--no-bin",
+        "--install-dir",
+        "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Python"
+      ],
+      "started_at": "2026-11-20T07:42:19+00:00",
+      "status": "passed",
+      "returncode": 0,
+      "finished_at": "2026-11-20T07:42:25+00:00"
+    },
+    {
+      "stage": "定位私有 Python",
+      "argv": [
+        "/workspace/scratch/6a236219b044/.work/runtime-repair-tools/bin/uv",
+        "--no-config",
+        "python",
+        "find",
+        "--managed-python",
+        "--no-python-downloads",
+        "--no-project",
+        "--system",
+        "cpython-3.13-linux-x86_64-gnu"
+      ],
+      "started_at": "2026-11-20T07:42:25+00:00",
+      "status": "passed",
+      "returncode": 0,
+      "finished_at": "2026-11-20T07:42:25+00:00"
+    },
+    {
+      "stage": "创建应用虚拟环境",
+      "argv": [
+        "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Python/cpython-3.13-linux-x86_64-gnu/bin/python3.13",
+        "-m",
+        "venv",
+        "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6"
+      ],
+      "started_at": "2026-11-20T07:42:25+00:00",
+      "status": "passed",
+      "returncode": 0,
+      "finished_at": "2026-11-20T07:42:28+00:00"
+    },
+    {
+      "stage": "依赖安装",
+      "argv": [
+        "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python",
+        "-m",
+        "pip",
+        "--isolated",
+        "install",
+        "--only-binary=:all:",
+        "--disable-pip-version-check",
+        "--no-input",
+        "--index-url",
+        "https://pypi.org/simple",
+        "PySide6==6.10.3",
+        "scapy>=2.6,<3",
+        "pyinstaller>=6.14,<7"
+      ],
+      "started_at": "2026-11-20T07:42:28+00:00",
+      "status": "passed",
+      "returncode": 0,
+      "finished_at": "2026-11-20T07:42:50+00:00"
+    }
+  ],
+  "operation": "build",
+  "host": {
+    "platform": "linux",
+    "architecture": "x86_64",
+    "macos": ""
+  },
+  "cache": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope",
+  "requirements": [
+    "PySide6==6.10.3",
+    "scapy>=2.6,<3",
+    "pyinstaller>=6.14,<7"
+  ],
+  "parent_python": "/workspace/scratch/6a236219b044/.work/environment-e2e/ManagedPython/cpython-3.15.2-linux-x86_64-gnu/bin/python3.15",
+  "updated_at": "2026-11-20T07:42:51+00:00",
+  "plan": [
+    "没有兼容的 CPython：准备 uv，下载标准 CPython 3.13 到 /workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Python",
+    "保留现有环境与旧产物，在最终唯一目录创建本应用的新虚拟环境。",
+    "安装完整 GUI 依赖：PySide6==6.10.3, scapy>=2.6,<3, pyinstaller>=6.14,<7",
+    "安装后重做真实导入、Qt 初始化 / SVG 像素渲染及 pip check，通过后才更新缓存指针。"
+  ],
+  "selected_python": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python",
+  "selected": {
+    "identity": {
+      "executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python",
+      "version": [
+        3,
+        13,
+        18
+      ],
+      "releaselevel": "final",
+      "implementation": "cpython",
+      "architecture": "x86_64",
+      "bits": 64,
+      "platform": "linux",
+      "prefix": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6",
+      "base_prefix": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Python/cpython-3.13.18-linux-x86_64-gnu",
+      "gil_disabled": false,
+      "debug": false
+    },
+    "checks": {
+      "pip": {
+        "ok": true,
+        "detail": "pip"
+      },
+      "venv": {
+        "ok": true,
+        "detail": "venv"
+      },
+      "PySide6": {
+        "ok": true,
+        "detail": "6.10.3 / 导入成功"
+      },
+      "PySide6_Essentials": {
+        "ok": true,
+        "detail": "6.10.3 / 导入成功"
+      },
+      "PySide6_Addons": {
+        "ok": true,
+        "detail": "6.10.3 / 导入成功"
+      },
+      "shiboken6": {
+        "ok": true,
+        "detail": "6.10.3 / 导入成功"
+      },
+      "scapy": {
+        "ok": true,
+        "detail": "2.8.0 / 导入成功；Packet/RawPcapReader 可用，未枚举网卡；捕获驱动与权限在嗅探时另检"
+      },
+      "PyInstaller": {
+        "ok": true,
+        "detail": "6.22.3 / 导入成功"
+      },
+      "qt_application_svg": {
+        "ok": true,
+        "detail": "QApplication / QWidget / SVG 像素渲染成功；platform=offscreen"
+      },
+      "pip_check": {
+        "ok": true,
+        "detail": "No broken requirements found.\n"
+      }
+    },
+    "returncode": 0,
+    "requested_executable": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python",
+    "compatible": true,
+    "compatibility_reason": "",
+    "versions": {
+      "PySide6": "6.10.3",
+      "PySide6_Essentials": "6.10.3",
+      "PySide6_Addons": "6.10.3",
+      "shiboken6": "6.10.3",
+      "scapy": "2.8.0",
+      "pyinstaller": "6.22.3"
+    },
+    "ok": true
+  },
+  "repaired": true,
+  "environment": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6",
+  "pointer": "/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/current-build.json"
+}

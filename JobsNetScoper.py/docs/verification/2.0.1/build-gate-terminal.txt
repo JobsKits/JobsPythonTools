@@ -1,0 +1,26 @@
+
+JobsNetScope 2.0.1 · 环境体检 · portable
+源码：/workspace/scratch/6a236219b044/JobsNetScope.py/JobsNetScope
+体检日志：/workspace/scratch/6a236219b044/JobsNetScope.py/build-logs/build-2026.11.20 15-44-08-5.log
+先检查并准备兼容的 Python、Qt、Scapy 和构建依赖；环境通过后再确认本次构建。
+环境体检：目标 Python 身份 / pip 与 venv / 实际包版本和导入 / Qt 应用与 SVG 渲染 / pip check。
+[未通过] python_candidate：/workspace/scratch/6a236219b044/.work/environment-e2e/ManagedPython/cpython-3.15.2-linux-x86_64-gnu/bin/python3.15
+需要 3.10 ≤ CPython < 3.15（PySide6 6.10.3 不支持 Python 3.15）
+[通过] python_candidate：/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python
+解释器、依赖、Qt 与 pip check 全部通过
+复用已通过体检的解释器：/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python（未安装或升级依赖）。
+环境报告：/workspace/scratch/6a236219b044/JobsNetScope.py/build-logs/build-2026.11.20 15-44-08-5.environment.json
+[通过] build_resources：源码入口、README 与内置 SVG 图标完整。
+正在验证源码 GUI（演示数据，不访问网络）……
+[通过] source_gui：演示 GUI 自检通过；证据：/workspace/scratch/6a236219b044/JobsNetScope.py/build-logs/build-2026.11.20 15-44-08-5-source-gui.png; /workspace/scratch/6a236219b044/JobsNetScope.py/build-logs/build-2026.11.20 15-44-08-5-source-gui.json
+[通过] native_tools：可移动包无需原生构建工具。
+
+环境体检通过：兼容解释器、依赖、源码 GUI 和本次构建资源均已就绪。
+构建解释器：/workspace/scratch/6a236219b044/.work/environment-e2e/parent315/cache/JobsNetScope/Environments/python-3.13-x86_64-64bit-qt6.10.3-20261120-154225-06134dc6/bin/python
+输出：/workspace/scratch/6a236219b044/JobsNetScope.py/dist
+现在确认后，才删除本应用 dist 中全部旧产物和指向它们的旧入口；源码、报告及构建日志保留。
+构建成功并通过 GUI 验证后创建顶层入口、打开产物目录并启动本次生成的软件。
+环境已通过，确认清理旧产物并执行本次构建？ 直接回车继续；输入任意字符后回车取消：
+构建未完成：构建已取消；没有清理旧产物。已准备的环境、体检报告和日志已保留。
+环境报告：/workspace/scratch/6a236219b044/JobsNetScope.py/build-logs/build-2026.11.20 15-44-08-5.environment.json
+日志：/workspace/scratch/6a236219b044/JobsNetScope.py/build-logs/build-2026.11.20 15-44-08-5.log

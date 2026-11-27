@@ -668,15 +668,29 @@ import sys
 import shutil
 import tempfile
 
-from PySide6.QtCore import QLockFile, QSettings, QStandardPaths, Qt, QProcess, QProcessEnvironment, QThread, Signal
+from PySide6.QtCore import (QLockFile, QSettings, QStandardPaths, Qt, QProcess,
+                            QProcessEnvironment, QThread, QTimer, Signal)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFormLayout,
                                QInputDialog, QMenu, QLabel, QLineEdit, QListWidget,
-                               QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout,
-                               QWidget, QHBoxLayout)
+                               QListWidgetItem, QMessageBox, QPushButton, QStackedWidget,
+                               QVBoxLayout, QWidget, QHBoxLayout)
 
-from .core import FileSwitcher, Vault, identity
+from .core import FileSwitcher, SwitchError, Vault, identity
 from .platforms import discover_apps, launch, require_stopped, close_app
 from .appearance import apply_appearance
+from .localization import DEFAULT_LANGUAGE, LANGUAGES, translate
+
+
+PANEL_TITLE = 'Codex账户切换工具'
+THEME_OPTIONS = ('跟随系统', '白天', '黑夜')
+ENROLLMENT_TIMEOUT_MS = 5 * 60 * 1000
+
+
+class AccountList(QListWidget):
+    def mousePressEvent(self, event):
+        super().mousePressEvent(event)
+        if event.button() == Qt.MouseButton.LeftButton and self.itemAt(event.position().toPoint()) is None:
+            self.clearSelection()
 
 
 class SwitchWorker(QThread):
@@ -687,16 +701,18 @@ class SwitchWorker(QThread):
         self.engine, self.key, self.program = engine, key, program
 
     def run(self):
-        from .core import SwitchError
         try:
-            close_app(self.program)
-            self.engine.switch(self.key)
+            if self.engine is not None:
+                close_app(self.program)
+                self.engine.switch(self.key)
             launch(self.program)
             self.completed.emit('')
         except SwitchError as error:
             self.completed.emit(str(error))
-        except Exception as error:
-            self.completed.emit(f'{type(error).__name__}：自动切换未完成，请检查所选应用和当前账户。')
+        except Exception:
+            message = ('自动切换未完成，请检查所选应用和当前账户。' if self.engine is not None
+                       else '启动 Codex 失败，请检查所选桌面应用。')
+            self.completed.emit(message)
 
 
 class Window(QWidget):
@@ -707,22 +723,58 @@ class Window(QWidget):
         self.login_process = None
         self.switch_worker = None
         self.login_temp = None
+        self.login_cancelled = None
+        self.close_after_enrollment = False
+        self.notice = None
         self.settings = settings if settings is not None else QSettings('Jobs', 'CodexAccountSwitcher')
-        self.setWindowTitle('Jobs · Codex 账户切换器')
+        self.language = self.settings.value('language', DEFAULT_LANGUAGE)
+        if not isinstance(self.language, str) or self.language not in LANGUAGES:
+            self.language = DEFAULT_LANGUAGE
+        self.text_widgets = []
+        self.login_timer = QTimer(self, singleShot=True)
+        self.login_timer.timeout.connect(self.expire_enrollment)
         self.resize(820, 610)
         self.setMinimumSize(650, 520)
         layout = QVBoxLayout(self)
-        intro = QLabel('双击账户，自动关闭所选桌面应用、切换账户并重启。\n'
-                       '首次添加仍需正常授权；切换后需在桌面应用核验账户。')
-        intro.setWordWrap(True)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(8)
         heading = QHBoxLayout()
-        heading.addWidget(intro, 1)
-        self.appearance_slot = QHBoxLayout()
-        heading.addLayout(self.appearance_slot)
+        title = self.localize(QLabel(), PANEL_TITLE)
+        font = title.font()
+        font.setPointSize(font.pointSize() + 6)
+        font.setBold(True)
+        title.setFont(font)
+        title.setWordWrap(True)
+        heading.addWidget(title, 1)
+        self.theme = QComboBox()
+        self.theme.addItems(THEME_OPTIONS)
+        try:
+            mode = int(self.settings.value('theme', 0))
+        except (ValueError, TypeError):
+            mode = 0
+        self.theme.setCurrentIndex(mode if 0 <= mode < len(THEME_OPTIONS) else 0)
+        self.theme.currentIndexChanged.connect(self.apply_theme)
+        QApplication.instance().styleHints().colorSchemeChanged.connect(self.system_theme_changed)
+        self.language_combo = QComboBox()
+        for code, name in LANGUAGES.items():
+            self.language_combo.addItem(name, code)
+        self.language_combo.setCurrentIndex(self.language_combo.findData(self.language))
+        self.language_combo.currentIndexChanged.connect(self.change_language)
+        for icon, label, combo in (('🌓 ', '主题', self.theme), ('🌐 ', '语言', self.language_combo)):
+            caption = self.localize(QLabel(), label, icon)
+            caption.setBuddy(combo)
+            heading.addWidget(caption)
+            combo.setMinimumWidth(112)
+            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+            heading.addWidget(combo)
         layout.addLayout(heading)
+        intro = self.localize(QLabel(), '双击账户，自动关闭所选桌面应用、切换账户并重启。\n'
+                             '首次添加仍需正常授权；切换后需在桌面应用核验账户。')
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
         form = QFormLayout()
         self.home = QLineEdit(self.settings.value('codex_home', os.environ.get('CODEX_HOME', str(Path.home() / '.codex'))))
-        form.addRow('Codex 数据目录', self.home)
+        form.addRow(self.localize(QLabel(), 'Codex 数据目录'), self.home)
         self.program = QLineEdit(self.settings.value('program', ''))
         if not self.program.text():
             apps = discover_apps()
@@ -730,10 +782,8 @@ class Window(QWidget):
                 self.program.setText(str(apps[0]))
         program_row = QHBoxLayout()
         program_row.addWidget(self.program)
-        choose = QPushButton('选择桌面应用')
-        choose.clicked.connect(self.choose_program)
-        program_row.addWidget(choose)
-        form.addRow('重启的应用', program_row)
+        program_row.addWidget(self.action_button('选择桌面应用', self.choose_program))
+        form.addRow(self.localize(QLabel(), '重启的应用'), program_row)
         candidate = shutil.which('codex') or ''
         if sys.platform == 'darwin':
             resources = Path(self.program.text()) / 'Contents/Resources'
@@ -746,93 +796,170 @@ class Window(QWidget):
         self.cli = QLineEdit(saved_cli if saved_cli and Path(saved_cli).is_file() else candidate)
         cli_row = QHBoxLayout()
         cli_row.addWidget(self.cli)
-        cli_choose = QPushButton('选择 CLI 程序')
-        cli_choose.clicked.connect(self.choose_cli)
-        cli_row.addWidget(cli_choose)
-        form.addRow('添加账户用 CLI', cli_row)
-        self.theme = QComboBox()
-        self.theme.addItems(['跟随系统', '白天', '黑夜'])
-        self.theme.setCurrentIndex(int(self.settings.value('theme', 0)))
-        self.theme.currentIndexChanged.connect(self.apply_theme)
-        QApplication.instance().styleHints().colorSchemeChanged.connect(lambda _: self.apply_theme())
-        self.theme.setToolTip('外观：跟随系统 / 白天 / 黑夜')
-        self.theme.setAccessibleName('外观')
-        self.theme.setFixedWidth(120)
-        self.appearance_slot.addWidget(self.theme, 0, Qt.AlignmentFlag.AlignTop)
+        cli_row.addWidget(self.action_button('选择 CLI 程序', self.choose_cli))
+        form.addRow(self.localize(QLabel(), '添加账户用 CLI'), cli_row)
         layout.addLayout(form)
-        self.password_protection = QCheckBox('启用口令保护（可选；关闭后账户库为本地明文）')
-        self.password_protection.setEnabled(False)
+        self.password_protection = self.localize(QCheckBox(), '启用口令保护（可选；关闭后账户库为本地明文）')
         self.password_protection.toggled.connect(self.change_protection)
         layout.addWidget(self.password_protection)
-        unlock = QPushButton('打开 / 解锁账户库')
-        unlock.clicked.connect(lambda: self.execute(self.unlock))
-        layout.addWidget(unlock)
-        self.list = QListWidget()
+        self.unlock_button = self.action_button('打开 / 解锁账户库', self.unlock)
+        layout.addWidget(self.unlock_button)
+        self.list = AccountList()
         self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self.account_menu)
+        self.list.itemSelectionChanged.connect(self.update_actions)
         self.list.itemDoubleClicked.connect(lambda item: self.execute(lambda: self.switch_item(item)))
-        self.list.setToolTip("双击账户切换；右键账户可切换或更改备注，右键空白处刷新缓存。")
         self.list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
-        layout.addWidget(self.list, 1)
-        self.buttons = []
-        for text, action in [('添加账户（独立浏览器授权）', self.enroll), ('保存当前登录账户', self.capture),
-                             ('删除选中账户的本地保存', self.delete)]:
-            button = QPushButton(text)
-            button.clicked.connect(lambda checked=False, fn=action: self.execute(fn))
-            button.setEnabled(False)
+        self.account_view = QStackedWidget()
+        self.account_view.addWidget(self.list)
+        self.empty_view = QWidget()
+        self.empty_label = QLabel()
+        self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_label.setWordWrap(True)
+        empty_layout = QVBoxLayout(self.empty_view)
+        empty_layout.addStretch(1)
+        empty_layout.addWidget(self.empty_label)
+        self.reload_button = self.action_button('重新加载', self.unlock)
+        empty_layout.addWidget(self.reload_button, alignment=Qt.AlignmentFlag.AlignHCenter)
+        empty_layout.addStretch(1)
+        self.account_view.addWidget(self.empty_view)
+        layout.addWidget(self.account_view, 1)
+        self.buttons = [
+            self.action_button('添加账户（独立浏览器授权）', self.enroll),
+            self.action_button('保存当前登录账户', self.capture),
+            self.action_button('删除选中账户的本地保存', self.delete),
+        ]
+        for button in self.buttons:
             layout.addWidget(button)
-            self.buttons.append(button)
-        self.status = QLabel('默认免口令使用；已加密的旧账户库需要原口令解锁。')
+        self.cancel_button = self.action_button('取消授权', self.cancel_enrollment)
+        layout.addWidget(self.cancel_button)
+        self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.status)
+        self.update_actions()
+        self.translate_ui()
         self.apply_theme()
         self.execute(self.open_without_password)
 
+    def text(self, source):
+        return translate(self.language, source)
+
+    def localize(self, widget, source, prefix=''):
+        self.text_widgets.append((widget, source, prefix))
+        return widget
+
+    def action_button(self, source, action):
+        button = self.localize(QPushButton(), source)
+        button.clicked.connect(lambda: self.execute(action))
+        return button
+
+    def translate_ui(self):
+        self.setWindowTitle('' if sys.platform == 'darwin' else self.text(PANEL_TITLE))
+        self.setAccessibleName(self.text(PANEL_TITLE))
+        for widget, source, prefix in self.text_widgets:
+            widget.setText(prefix + self.text(source))
+        for index, source in enumerate(THEME_OPTIONS):
+            self.theme.setItemText(index, self.text(source))
+        for combo, source in ((self.theme, '主题'), (self.language_combo, '语言')):
+            combo.setAccessibleName(self.text(source))
+            combo.setToolTip(self.text(source))
+        self.list.setToolTip(self.text('双击账户切换。右键可启动 Codex、切换账户或更改备注。'))
+        self.refresh(self.notice)
+
+    def change_language(self):
+        self.language = self.language_combo.currentData()
+        self.settings.setValue('language', self.language)
+        self.translate_ui()
+
+    def prompt_text(self, title, label, echo=QLineEdit.EchoMode.Normal, text=''):
+        dialog = QInputDialog(self)
+        dialog.setWindowTitle(self.text(title))
+        dialog.setLabelText(self.text(label))
+        dialog.setTextEchoMode(echo)
+        dialog.setTextValue(text)
+        dialog.setOkButtonText(self.text('确定'))
+        dialog.setCancelButtonText(self.text('取消'))
+        accepted = bool(dialog.exec())
+        return dialog.textValue() if accepted else '', accepted
+
+    def message(self, title, body, *, confirm=False):
+        dialog = QMessageBox(self)
+        dialog.setOption(QMessageBox.Option.DontUseNativeDialog)
+        dialog.setTextFormat(Qt.TextFormat.PlainText)
+        dialog.setWindowTitle(self.text(title))
+        dialog.setText(self.text(body))
+        if confirm:
+            yes = dialog.addButton(self.text('是'), QMessageBox.ButtonRole.YesRole)
+            no = dialog.addButton(self.text('否'), QMessageBox.ButtonRole.NoRole)
+            dialog.setIcon(QMessageBox.Icon.Question)
+            dialog.setDefaultButton(no)
+            dialog.setEscapeButton(no)
+            dialog.exec()
+            return dialog.clickedButton() is yes
+        dialog.setIcon(QMessageBox.Icon.Warning)
+        dialog.addButton(self.text('确定'), QMessageBox.ButtonRole.AcceptRole)
+        dialog.exec()
+        return False
+
     def execute(self, action):
         """不展示底层异常正文，避免第三方异常包含凭据。"""
-        from .core import SwitchError
         try:
             action()
         except SwitchError as error:
-            QMessageBox.warning(self, '操作未完成', str(error))
-        except Exception as error:
-            QMessageBox.warning(self, '操作未完成', f'{type(error).__name__}：操作失败，未输出凭据。请检查当前登录账户，必要时完整退出 Codex 后选择原账户切换。')
+            self.message('操作未完成', str(error))
+        except Exception:
+            self.message('操作未完成', '操作失败，未输出凭据。请检查当前登录账户，必要时完整退出 Codex 后选择原账户切换。')
 
     def engine(self):
         if not self.vault:
-            from .core import SwitchError
             raise SwitchError('请先解锁账户库。')
         home = Path(self.home.text()).expanduser().absolute()
         self.settings.setValue('codex_home', str(home))
         self.settings.setValue('program', self.program.text())
         return FileSwitcher(home, self.vault, require_stopped)
 
+    def selected_key(self):
+        items = self.list.selectedItems()
+        if self.vault and len(items) == 1:
+            key = items[0].data(Qt.ItemDataRole.UserRole)
+            if key in self.vault.data['profiles']:
+                return key
+        return None
+
     def selected(self):
-        from .core import SwitchError
-        item = self.list.currentItem()
-        if not item:
+        key = self.selected_key()
+        if key is None:
             raise SwitchError('请选择账户。')
-        return item.data(Qt.ItemDataRole.UserRole)
+        return key
+
+    def update_actions(self):
+        idle = self.login_process is None and self.switch_worker is None
+        ready = self.vault is not None and idle
+        self.unlock_button.setEnabled(idle)
+        self.reload_button.setEnabled(idle)
+        self.password_protection.setEnabled(ready)
+        self.buttons[0].setEnabled(ready)
+        self.buttons[1].setEnabled(ready)
+        self.buttons[2].setEnabled(ready and self.selected_key() is not None)
+        self.cancel_button.setVisible(self.login_process is not None)
+        self.cancel_button.setEnabled(self.login_process is not None and self.login_cancelled is None)
 
     def open_without_password(self):
         path = self.data_dir / 'accounts.enc'
         if Vault.needs_password(path):
-            self.status.setText('该账户库已启用口令保护，请先解锁；解锁后可关闭口令保护。')
+            self.refresh()
             return
-        vault = Vault(path)
+        self.open_vault(path)
+
+    def open_vault(self, path, password=None, notice=None):
+        vault = Vault(path, password)
         if not path.exists():
             vault.save()
-        self.activate_vault(vault)
-
-    def activate_vault(self, vault):
         self.vault = vault
-        for button in self.buttons:
-            button.setEnabled(True)
-        self.password_protection.setEnabled(True)
         self.sync_protection()
-        self.refresh()
+        self.refresh(notice)
 
     def sync_protection(self):
         self.password_protection.blockSignals(True)
@@ -841,29 +968,30 @@ class Window(QWidget):
 
     def unlock(self):
         if self.login_process:
-            from .core import SwitchError
             raise SwitchError('先完成或取消正在进行的授权。')
+        if self.vault:
+            self.refresh('账户库已打开，已刷新账户列表。')
+            return
         path = self.data_dir / 'accounts.enc'
-        password = None
         if Vault.needs_password(path):
-            password, ok = QInputDialog.getText(self, '解锁账户库', '输入原口令：', QLineEdit.EchoMode.Password)
-            if not ok:
-                return
-        self.activate_vault(Vault(path, password))
+            password, ok = self.prompt_text('解锁账户库', '输入原口令：', QLineEdit.EchoMode.Password)
+            if ok:
+                self.open_vault(path, password, '账户库已解锁。')
+        else:
+            self.open_vault(path, notice='账户库已打开，已刷新账户列表。')
 
     def change_protection(self, enabled):
         def change():
-            from .core import SwitchError
             if self.login_process:
                 raise SwitchError('先完成或取消正在进行的授权。')
             if not self.vault:
                 raise SwitchError('先打开或解锁账户库。')
             password = None
             if enabled:
-                password, ok = QInputDialog.getText(self, '启用口令保护', '设置口令（至少 12 字符）：', QLineEdit.EchoMode.Password)
+                password, ok = self.prompt_text('启用口令保护', '设置口令（至少 12 字符）：', QLineEdit.EchoMode.Password)
                 if not ok:
                     return
-                again, ok = QInputDialog.getText(self, '确认口令', '再次输入：', QLineEdit.EchoMode.Password)
+                again, ok = self.prompt_text('确认口令', '再次输入：', QLineEdit.EchoMode.Password)
                 if not ok:
                     return
                 if password != again:
@@ -877,40 +1005,72 @@ class Window(QWidget):
         finally:
             self.sync_protection()
 
-    def refresh(self):
+    def refresh(self, notice=None, *, selection=None):
+        selected = self.selected_key() if selection is None else selection
+        self.notice = notice
+        scrollbar = self.list.verticalScrollBar()
+        position = scrollbar.value()
         self.list.clear()
-        current = None
         home = Path(self.home.text()).expanduser()
         try:
-            current = identity((home / 'auth.json').read_bytes())
-        except Exception:
-            pass
+            current_key = identity((home / 'auth.json').read_bytes())['key']
+        except (OSError, SwitchError):
+            current_key = None
+        selected_item = None
         if self.vault:
             for key, profile in self.vault.data['profiles'].items():
-                suffix = ' · 当前缓存' if current and current['key'] == key else ''
-                item = QListWidgetItem(f"{profile['label']} · {profile['email']}{suffix}")
+                parts = [profile['label'], profile['email']]
+                if profile['email'] == '未提供邮箱':
+                    parts[1] = self.text('未提供邮箱')
+                if current_key == key:
+                    parts.append(self.text('当前缓存'))
+                item = QListWidgetItem(' · '.join(parts))
                 item.setData(Qt.ItemDataRole.UserRole, key)
                 self.list.addItem(item)
-            self.status.setText('账户库已打开。保存前请退出 Codex；双击切换会自动关闭并重启所选桌面应用。' +
-                                '\n“当前缓存”仅代表本地文件身份，不代表桌面授权成功。' +
-                                ('\n口令保护已开启。' if self.vault.protected else '\n口令保护未开启：账户库以明文保存。'))
+                if key == selected:
+                    selected_item = item
+        if selected_item is not None:
+            self.list.setCurrentItem(selected_item)
+        scrollbar.setValue(position)
+        self.account_view.setCurrentWidget(self.list if self.list.count() else self.empty_view)
+        empty = '暂无已保存的账户' if self.vault else '账户库尚未打开。'
+        self.empty_label.setText(self.text(empty))
+        self.render_status()
+        self.update_actions()
+
+    def render_status(self):
+        if self.login_process:
+            message = ('正在取消浏览器授权…' if self.login_cancelled else
+                       '正在等待浏览器授权。关闭浏览器后，请在此取消授权再重试。')
+            self.status.setText(self.text(message))
+            return
+        if self.vault:
+            messages = [
+                self.notice or '账户库已打开。保存前请退出 Codex；双击切换会自动关闭并重启所选桌面应用。',
+                '“当前缓存”仅代表本地文件身份，不代表桌面授权成功。',
+                '口令保护已开启。' if self.vault.protected else '口令保护未开启：账户库以明文保存。',
+            ]
         else:
-            self.status.setText('账户库尚未解锁。检测到登录缓存。' if current else '账户库尚未解锁；未检测到受支持的登录缓存。')
+            messages = ['账户库尚未打开，请点击打开 / 解锁账户库。']
+            if self.notice:
+                messages.insert(0, self.notice)
+        self.status.setText('\n'.join(self.text(message) for message in messages))
 
     def choose_cli(self):
-        path, _ = QFileDialog.getOpenFileName(self, '选择 codex CLI / codex-cli 可执行程序')
+        path, _ = QFileDialog.getOpenFileName(self, self.text('选择 codex CLI / codex-cli 可执行程序'))
         if path:
             self.cli.setText(path)
 
     def enroll(self):
         """用独立 CODEX_HOME 授权，不登出正在使用的桌面账户。"""
-        from .core import SwitchError
         if self.login_process:
             raise SwitchError('已有浏览器授权进行中。')
-        cli = Path(self.cli.text()).expanduser()
+        if self.vault is None:
+            raise SwitchError('请先解锁账户库。')
+        cli = Path(self.cli.text()).expanduser().absolute()
         if not cli.is_file() or (sys.platform == 'win32' and cli.suffix.lower() != '.exe'):
             raise SwitchError('请选择原生 Codex CLI 可执行程序；Windows 需要 .exe，不能选择 npm 的 .cmd。')
-        label, ok = QInputDialog.getText(self, '添加账户', '账户备注')
+        label, ok = self.prompt_text('添加账户', '账户备注')
         if not ok or not label.strip():
             return
         self.settings.setValue('cli', str(cli))
@@ -925,34 +1085,62 @@ class Window(QWidget):
         process.setArguments(['login', '-c', 'cli_auth_credentials_store="file"'])
         process.readyReadStandardOutput.connect(lambda: process.readAllStandardOutput())
         process.readyReadStandardError.connect(lambda: process.readAllStandardError())
-        process.finished.connect(lambda code, state: self.finish_enrollment(label, code))
-        process.errorOccurred.connect(lambda _: self.finish_enrollment(label, -1)
-                                     if process.state() == QProcess.ProcessState.NotRunning else None)
+        process.started.connect(lambda: process.kill() if self.login_cancelled else None)
+        process.finished.connect(lambda code, state: self.finish_enrollment(process, label, code, state))
+        process.errorOccurred.connect(
+            lambda error: self.finish_enrollment(process, label, -1, QProcess.ExitStatus.CrashExit)
+            if error == QProcess.ProcessError.FailedToStart else None
+        )
+        self.login_cancelled = None
         self.login_process = process
-        self.status.setText('浏览器授权进行中，请选择正确账户；关闭窗口可取消。授权输出不记录到日志。')
-        for button in self.buttons:
-            button.setEnabled(False)
+        self.render_status()
+        self.update_actions()
+        self.login_timer.start(ENROLLMENT_TIMEOUT_MS)
         process.start()
 
-    def finish_enrollment(self, label, code):
-        if not self.login_process:
+    def cancel_enrollment(self):
+        self.stop_enrollment('已取消本次浏览器授权，可以重新添加账户。')
+
+    def expire_enrollment(self):
+        self.stop_enrollment('浏览器授权超时，可以重新添加账户。')
+
+    def stop_enrollment(self, notice):
+        if self.login_process is None or self.login_cancelled:
             return
-        process = self.login_process
-        self.login_process = None
+        self.login_cancelled = notice
+        self.login_timer.stop()
+        self.render_status()
+        self.update_actions()
+        self.login_process.kill()
+
+    def finish_enrollment(self, process, label, code, state):
+        if self.login_process is not process:
+            return
+        notice = self.login_cancelled
+
         def finish():
-            from .core import SwitchError
+            nonlocal notice
             try:
-                if code != 0:
+                if notice:
+                    return
+                if code != 0 or state != QProcess.ExitStatus.NormalExit:
                     raise SwitchError('浏览器授权未完成或 CLI 启动失败；当前桌面登录文件未修改。')
                 raw = (Path(self.login_temp.name) / 'auth.json').read_bytes()
                 self.vault.capture(label, raw)
+                notice = '账户已保存。'
             finally:
-                self.login_temp.cleanup()
-                self.login_temp = None
-                process.deleteLater()
-                for button in self.buttons:
-                    button.setEnabled(True)
-                self.refresh()
+                self.login_timer.stop()
+                self.login_process = None
+                self.login_cancelled = None
+                try:
+                    self.login_temp.cleanup()
+                finally:
+                    self.login_temp = None
+                    process.deleteLater()
+                    self.refresh(notice)
+                    if self.close_after_enrollment:
+                        self.close_after_enrollment = False
+                        QTimer.singleShot(0, self.close)
         self.execute(finish)
 
     def closeEvent(self, event):
@@ -960,23 +1148,26 @@ class Window(QWidget):
             event.ignore()
             return
         if self.login_process:
-            if QMessageBox.question(self, '取消授权', '浏览器授权仍在进行，取消本次添加并关闭工具？') != QMessageBox.StandardButton.Yes:
+            if not self.login_cancelled and not self.message(
+                '取消授权', '浏览器授权仍在进行，取消本次添加并关闭工具？', confirm=True,
+            ):
                 event.ignore()
                 return
-            self.login_process.kill()
-            self.login_process.waitForFinished(3000)
-            if self.login_temp:
-                self.login_temp.cleanup()
+            if self.login_process:
+                self.close_after_enrollment = True
+                self.cancel_enrollment()
+                event.ignore()
+                return
         event.accept()
 
     def account_menu(self, position):
-        """右键命中的账户作为操作对象，空白处不显示菜单。"""
+        """账户菜单保留切换入口，空白处可刷新缓存。"""
         item = self.list.itemAt(position)
-        if self.login_process:
+        if self.login_process or self.switch_worker:
             return
         if item is None:
             menu = QMenu(self)
-            action = menu.addAction('刷新缓存状态')
+            action = menu.addAction(self.text('刷新缓存状态'))
             action.triggered.connect(lambda checked=False: self.execute(self.refresh))
             menu.exec(self.list.viewport().mapToGlobal(position))
             return
@@ -985,18 +1176,19 @@ class Window(QWidget):
         self.list.setCurrentItem(item)
         key = item.data(Qt.ItemDataRole.UserRole)
         menu = QMenu(self)
-        switch_action = menu.addAction('切换账户并启动 Codex')
+        switch_action = menu.addAction(self.text('切换账户并启动 Codex'))
         switch_action.triggered.connect(lambda checked=False: self.execute(lambda: self.switch_item(item)))
-        action = menu.addAction('更改备注')
+        launch_action = menu.addAction(self.text('启动 Codex'))
+        launch_action.triggered.connect(lambda: self.execute(self.launch_current))
+        action = menu.addAction(self.text('更改备注'))
         action.triggered.connect(lambda checked=False: self.execute(lambda: self.rename_account(key)))
         menu.addSeparator()
-        refresh_action = menu.addAction('刷新缓存状态')
+        refresh_action = menu.addAction(self.text('刷新缓存状态'))
         refresh_action.triggered.connect(lambda checked=False: self.execute(self.refresh))
         menu.exec(self.list.viewport().mapToGlobal(position))
 
     def switch_item(self, item):
         """双击和右键使用同一账户目标及原有切换确认。"""
-        from .core import SwitchError
         if self.login_process:
             raise SwitchError('先完成或取消正在进行的授权。')
         if not self.vault or item.listWidget() is not self.list:
@@ -1005,37 +1197,40 @@ class Window(QWidget):
         self.switch()
 
     def rename_account(self, key):
-        from .core import SwitchError
         if self.login_process:
             raise SwitchError('先完成或取消正在进行的授权。')
         if not self.vault or key not in self.vault.data['profiles']:
             raise SwitchError('目标账户不存在或账户库未解锁。')
         old = self.vault.data['profiles'][key]['label']
-        label, ok = QInputDialog.getText(self, '更改备注', '账户备注', text=old)
+        label, ok = self.prompt_text('更改备注', '账户备注', text=old)
         if not ok:
             return
         self.vault.rename(key, label)
-        self.refresh()
-        for index in range(self.list.count()):
-            item = self.list.item(index)
-            if item.data(Qt.ItemDataRole.UserRole) == key:
-                self.list.setCurrentItem(item)
-                break
+        self.refresh(selection=key)
 
     def capture(self):
-        label, ok = QInputDialog.getText(self, '保存当前账户', '账户备注')
+        label, ok = self.prompt_text('保存当前账户', '账户备注')
         if ok:
             self.engine().capture(label)
             self.refresh()
 
+    def desktop_program(self):
+        program = Path(self.program.text()).expanduser().absolute()
+        suffix = '.app' if sys.platform == 'darwin' else '.exe'
+        if program.suffix.lower() != suffix or not program.exists():
+            raise SwitchError('先选择有效的桌面应用路径。')
+        return program
+
+    def launch_current(self):
+        program = self.desktop_program()
+        self.settings.setValue('program', str(program))
+        self.start_desktop_worker(program)
+
     def switch(self):
-        from .core import SwitchError
-        if self.switch_worker:
+        if self.switch_worker or self.login_process:
             raise SwitchError('账户切换正在进行。')
         key = self.selected()
-        program = Path(self.program.text()).expanduser()
-        if not program.exists() or program.suffix.lower() not in ('.app', '.exe'):
-            raise SwitchError('先选择有效的桌面应用路径。')
+        program = self.desktop_program()
         engine = self.engine()
         engine.check_storage()
         who = identity(engine.auth.read_bytes())
@@ -1043,17 +1238,27 @@ class Window(QWidget):
             raise SwitchError('当前缓存已经是该账户，无需切换。')
         if who['key'] not in self.vault.data['profiles']:
             raise SwitchError('请先保存当前账户。')
-        if QMessageBox.question(self, '切换账户', '将自动关闭所选 ChatGPT / Codex、保存最新登录态、切换账户并重启。\n正在运行的任务会被中断；应用无法正常退出时会清理其残留进程。继续？') != QMessageBox.StandardButton.Yes:
-            return
+        if self.message('切换账户', '将自动关闭所选 ChatGPT / Codex、保存最新登录态、切换账户并重启。\n'
+                        '正在运行的任务会被中断；应用无法正常退出时会清理其残留进程。继续？', confirm=True):
+            self.start_desktop_worker(program, engine, key)
+
+    def start_desktop_worker(self, program, engine=None, key=None):
+        if self.switch_worker or self.login_process:
+            raise SwitchError('请等待当前操作完成。')
         worker = SwitchWorker(engine, key, program, self)
         self.switch_worker = worker
         self.setEnabled(False)
-        self.status.setText('正在关闭桌面应用、切换账户并重启，请稍候…')
+        launching = engine is None
+        self.status.setText(self.text('正在启动 Codex…' if launching else
+                                      '正在关闭桌面应用、切换账户并重启，请稍候…'))
+        failure_title = '启动未完成' if launching else '切换未完成'
+        success = '已请求启动 Codex。' if launching else '已切换本地账户并请求启动 Codex。'
+
         def complete(error):
             self.setEnabled(True)
-            self.refresh()
+            self.refresh(None if error else success)
             if error:
-                QMessageBox.warning(self, '切换未完成', error)
+                self.message(failure_title, error)
         worker.completed.connect(complete)
         worker.finished.connect(self.switch_finished)
         worker.start()
@@ -1061,20 +1266,26 @@ class Window(QWidget):
     def switch_finished(self):
         worker = self.switch_worker
         self.switch_worker = None
+        self.update_actions()
         if worker:
             worker.deleteLater()
 
     def delete(self):
-        from .core import SwitchError
         key = self.selected()
-        if QMessageBox.question(self, '删除保存', '只删除本工具账户库内的保存，不登出或撤销账户。继续？') == QMessageBox.StandardButton.Yes:
-            del self.vault.data['profiles'][key]
-            self.vault.save()
+        if self.message('删除保存', '只删除本工具账户库内的保存，不登出或撤销账户。继续？', confirm=True):
+            profiles = self.vault.data['profiles']
+            profile = profiles.pop(key)
+            try:
+                self.vault.save()
+            except Exception:
+                profiles[key] = profile
+                raise
             self.refresh()
 
     def choose_program(self):
-        path, _ = QFileDialog.getOpenFileName(self, '选择 Codex 桌面应用', '/Applications' if sys.platform == 'darwin' else '',
-                                             '应用 (*.app)' if sys.platform == 'darwin' else '应用 (*.exe)')
+        directory = '/Applications' if sys.platform == 'darwin' else ''
+        file_type = '应用 (*.app)' if sys.platform == 'darwin' else '应用 (*.exe)'
+        path, _ = QFileDialog.getOpenFileName(self, self.text('选择 Codex 桌面应用'), directory, self.text(file_type))
         if path:
             self.program.setText(path)
 
@@ -1083,6 +1294,10 @@ class Window(QWidget):
         mode = self.theme.currentIndex()
         self.settings.setValue('theme', mode)
         apply_appearance(mode)
+
+    def system_theme_changed(self):
+        if self.theme.currentIndex() == 0:
+            apply_appearance(0)
 
 
 def main(argv=None):

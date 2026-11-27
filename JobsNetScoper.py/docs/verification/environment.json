@@ -1,0 +1,10 @@
+{
+  "PySide6": "6.10.3",
+  "shiboken6": "6.10.3",
+  "scapy": "2.8.0",
+  "pyinstaller": "6.22.3",
+  "python": "3.12.14",
+  "tested_platform": "linux",
+  "qt_gui_backend": "offscreen",
+  "network_tests": "synthetic fixtures and mock; no live scan or sniff"
+}

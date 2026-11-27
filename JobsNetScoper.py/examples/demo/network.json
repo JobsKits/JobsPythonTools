@@ -1,0 +1,668 @@
+{
+  "schema_version": "1.0",
+  "tool": {
+    "name": "JobsNetScoper",
+    "version": "2.0.5"
+  },
+  "generated_at": "2026-11-20T11:02:45+00:00",
+  "mode": "demo",
+  "duration_s": 18.6,
+  "scope": {
+    "interface": "Wi-Fi（演示）",
+    "source_ip": "192.168.10.23",
+    "cidr": "192.168.10.0/24",
+    "original_cidr": "192.168.10.0/24",
+    "gateway": "192.168.10.1",
+    "requested_hosts": 253,
+    "probed_hosts": 253,
+    "max_hosts": 254,
+    "omitted_hosts": 0,
+    "partial": false,
+    "active": true
+  },
+  "interfaces": [
+    {
+      "name": "Wi-Fi（演示）",
+      "ipv4": "192.168.10.23",
+      "prefixlen": 24,
+      "mac": "02:00:00:10:00:23",
+      "gateway": "192.168.10.1",
+      "index": 7,
+      "is_up": true,
+      "metric": 10
+    }
+  ],
+  "routes": [
+    {
+      "destination": "0.0.0.0/0",
+      "gateway": "192.168.10.1",
+      "interface": "Wi-Fi（演示）",
+      "metric": 10
+    }
+  ],
+  "devices": [
+    {
+      "id": "host:192.168.10.1",
+      "ip": "192.168.10.1",
+      "mac": "02:00:00:10:00:01",
+      "hostname": "家庭路由器",
+      "kind": "gateway",
+      "interface": "Wi-Fi（演示）",
+      "status": "responded",
+      "evidence": [
+        {
+          "source": "route-table",
+          "detail": "系统路由表为该接口配置的默认网关；单凭配置不能确认网关在线",
+          "confidence": "configured",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        },
+        {
+          "source": "icmp",
+          "detail": "示例 ICMP Echo Reply，非真实探测",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": 1.8,
+      "open_ports": [
+        80,
+        443
+      ],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "demo_type": "router",
+      "display_type": "router",
+      "display_name": "家庭路由器",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:01|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.8",
+      "ip": "192.168.10.8",
+      "mac": "02:00:00:10:00:08",
+      "hostname": "办公工作站",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "responded",
+      "evidence": [
+        {
+          "source": "icmp",
+          "detail": "示例 ICMP Echo Reply，非真实探测",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": 2.4,
+      "open_ports": [
+        22
+      ],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "demo_type": "desktop",
+      "display_type": "desktop",
+      "display_name": "办公工作站",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:08|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.16",
+      "ip": "192.168.10.16",
+      "mac": "02:00:00:10:00:10",
+      "hostname": "家庭存储 NAS",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "responded",
+      "evidence": [
+        {
+          "source": "icmp",
+          "detail": "示例 ICMP Echo Reply，非真实探测",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": 3.1,
+      "open_ports": [
+        443,
+        445
+      ],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "demo_type": "nas",
+      "display_type": "nas",
+      "display_name": "家庭存储 NAS",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:10|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.23",
+      "ip": "192.168.10.23",
+      "mac": "02:00:00:10:00:23",
+      "hostname": "工作笔记本",
+      "kind": "local",
+      "interface": "Wi-Fi（演示）",
+      "status": "local",
+      "evidence": [
+        {
+          "source": "local-config",
+          "detail": "所选网卡的本机 IPv4 地址",
+          "confidence": "configured",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": null,
+      "open_ports": [],
+      "last_seen": null,
+      "demo_type": "laptop",
+      "display_type": "laptop",
+      "display_name": "工作笔记本",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:23|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.42",
+      "ip": "192.168.10.42",
+      "mac": "02:00:00:10:00:2a",
+      "hostname": "我的手机",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "responded",
+      "evidence": [
+        {
+          "source": "icmp",
+          "detail": "示例 ICMP Echo Reply，非真实探测",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": 8.5,
+      "open_ports": [],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "demo_type": "phone",
+      "display_type": "phone",
+      "display_name": "我的手机",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:2a|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.66",
+      "ip": "192.168.10.66",
+      "mac": "02:00:00:10:00:66",
+      "hostname": "无线打印机",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "cached",
+      "evidence": [
+        {
+          "source": "neighbor-cache",
+          "detail": "邻居缓存：STALE；不作为本次在线证明",
+          "confidence": "cached",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": null,
+      "open_ports": [],
+      "last_seen": null,
+      "demo_type": "printer",
+      "display_type": "printer",
+      "display_name": "无线打印机",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:66|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.105",
+      "ip": "192.168.10.105",
+      "mac": "02:00:00:10:01:05",
+      "hostname": "平板电脑",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "observed",
+      "evidence": [
+        {
+          "source": "arp",
+          "detail": "示例 ARP sender，非真实嗅探",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": null,
+      "open_ports": [],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "demo_type": "tablet",
+      "display_type": "tablet",
+      "display_name": "平板电脑",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:01:05|network:192.168.10.0/24"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "segment:192.168.10.0/24",
+      "label": "逻辑网段 192.168.10.0/24",
+      "kind": "segment",
+      "status": "configured",
+      "evidence": [
+        {
+          "source": "scope",
+          "detail": "用于表达地址所属网段；不代表一台交换机",
+          "confidence": "configured",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "display_type": "segment",
+      "display_name": "逻辑网段 192.168.10.0/24",
+      "name_source": "demo",
+      "type_source": "configured",
+      "type_reason": "逻辑网段分组，不代表一台交换机。",
+      "type_confidence": "configured",
+      "annotation_key": null
+    },
+    {
+      "id": "host:192.168.10.1",
+      "ip": "192.168.10.1",
+      "mac": "02:00:00:10:00:01",
+      "hostname": "家庭路由器",
+      "kind": "gateway",
+      "interface": "Wi-Fi（演示）",
+      "status": "responded",
+      "evidence": [
+        {
+          "source": "route-table",
+          "detail": "系统路由表为该接口配置的默认网关；单凭配置不能确认网关在线",
+          "confidence": "configured",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        },
+        {
+          "source": "icmp",
+          "detail": "示例 ICMP Echo Reply，非真实探测",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": 1.8,
+      "open_ports": [
+        80,
+        443
+      ],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "label": "网关 / Router",
+      "demo_type": "router",
+      "display_type": "router",
+      "display_name": "家庭路由器",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:01|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.8",
+      "ip": "192.168.10.8",
+      "mac": "02:00:00:10:00:08",
+      "hostname": "办公工作站",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "responded",
+      "evidence": [
+        {
+          "source": "icmp",
+          "detail": "示例 ICMP Echo Reply，非真实探测",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": 2.4,
+      "open_ports": [
+        22
+      ],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "label": "工作电脑",
+      "demo_type": "desktop",
+      "display_type": "desktop",
+      "display_name": "办公工作站",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:08|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.16",
+      "ip": "192.168.10.16",
+      "mac": "02:00:00:10:00:10",
+      "hostname": "家庭存储 NAS",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "responded",
+      "evidence": [
+        {
+          "source": "icmp",
+          "detail": "示例 ICMP Echo Reply，非真实探测",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": 3.1,
+      "open_ports": [
+        443,
+        445
+      ],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "label": "NAS",
+      "demo_type": "nas",
+      "display_type": "nas",
+      "display_name": "家庭存储 NAS",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:10|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.23",
+      "ip": "192.168.10.23",
+      "mac": "02:00:00:10:00:23",
+      "hostname": "工作笔记本",
+      "kind": "local",
+      "interface": "Wi-Fi（演示）",
+      "status": "local",
+      "evidence": [
+        {
+          "source": "local-config",
+          "detail": "所选网卡的本机 IPv4 地址",
+          "confidence": "configured",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": null,
+      "open_ports": [],
+      "last_seen": null,
+      "label": "192.168.10.23",
+      "demo_type": "laptop",
+      "display_type": "laptop",
+      "display_name": "工作笔记本",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:23|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.42",
+      "ip": "192.168.10.42",
+      "mac": "02:00:00:10:00:2a",
+      "hostname": "我的手机",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "responded",
+      "evidence": [
+        {
+          "source": "icmp",
+          "detail": "示例 ICMP Echo Reply，非真实探测",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": 8.5,
+      "open_ports": [],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "label": "家庭设备",
+      "demo_type": "phone",
+      "display_type": "phone",
+      "display_name": "我的手机",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:2a|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.66",
+      "ip": "192.168.10.66",
+      "mac": "02:00:00:10:00:66",
+      "hostname": "无线打印机",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "cached",
+      "evidence": [
+        {
+          "source": "neighbor-cache",
+          "detail": "邻居缓存：STALE；不作为本次在线证明",
+          "confidence": "cached",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": null,
+      "open_ports": [],
+      "last_seen": null,
+      "label": "192.168.10.66",
+      "demo_type": "printer",
+      "display_type": "printer",
+      "display_name": "无线打印机",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:00:66|network:192.168.10.0/24"
+    },
+    {
+      "id": "host:192.168.10.105",
+      "ip": "192.168.10.105",
+      "mac": "02:00:00:10:01:05",
+      "hostname": "平板电脑",
+      "kind": "device",
+      "interface": "Wi-Fi（演示）",
+      "status": "observed",
+      "evidence": [
+        {
+          "source": "arp",
+          "detail": "示例 ARP sender，非真实嗅探",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "services": [],
+      "rtt_ms": null,
+      "open_ports": [],
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "label": "192.168.10.105",
+      "demo_type": "tablet",
+      "display_type": "tablet",
+      "display_name": "平板电脑",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:10:01:05|network:192.168.10.0/24"
+    },
+    {
+      "id": "lldp:0",
+      "label": "接入交换机（演示通告）",
+      "kind": "neighbor",
+      "status": "observed",
+      "mac": "02:00:00:aa:bb:cc",
+      "last_seen": "2026-11-20T11:02:45+00:00",
+      "evidence": [
+        {
+          "source": "lldp",
+          "detail": "收到 LLDP 邻居通告；镜像端口/转发环境下不能据此确认直接物理连接",
+          "confidence": "observed",
+          "timestamp": "2026-11-20T11:02:45+00:00"
+        }
+      ],
+      "port_id": "Gi1/0/7",
+      "chassis_id": "02:00:00:aa:bb:cc",
+      "ttl": 120,
+      "demo_type": "switch",
+      "display_type": "switch",
+      "display_name": "接入交换机（演示通告）",
+      "name_source": "demo",
+      "type_source": "demo",
+      "type_reason": "演示场景中预设的设备类型，非网络识别结果。",
+      "type_confidence": "demo",
+      "annotation_key": "mac:02:00:00:aa:bb:cc|network:192.168.10.0/24"
+    }
+  ],
+  "edges": [
+    {
+      "source": "host:192.168.10.1",
+      "target": "segment:192.168.10.0/24",
+      "kind": "subnet-membership",
+      "confidence": "inferred",
+      "label": "地址属于该网段；未验证物理接线"
+    },
+    {
+      "source": "host:192.168.10.8",
+      "target": "segment:192.168.10.0/24",
+      "kind": "subnet-membership",
+      "confidence": "inferred",
+      "label": "地址属于该网段；未验证物理接线"
+    },
+    {
+      "source": "host:192.168.10.16",
+      "target": "segment:192.168.10.0/24",
+      "kind": "subnet-membership",
+      "confidence": "inferred",
+      "label": "地址属于该网段；未验证物理接线"
+    },
+    {
+      "source": "host:192.168.10.23",
+      "target": "segment:192.168.10.0/24",
+      "kind": "subnet-membership",
+      "confidence": "configured",
+      "label": "地址属于该网段；未验证物理接线"
+    },
+    {
+      "source": "host:192.168.10.42",
+      "target": "segment:192.168.10.0/24",
+      "kind": "subnet-membership",
+      "confidence": "inferred",
+      "label": "地址属于该网段；未验证物理接线"
+    },
+    {
+      "source": "host:192.168.10.66",
+      "target": "segment:192.168.10.0/24",
+      "kind": "subnet-membership",
+      "confidence": "inferred",
+      "label": "地址属于该网段；未验证物理接线"
+    },
+    {
+      "source": "host:192.168.10.105",
+      "target": "segment:192.168.10.0/24",
+      "kind": "subnet-membership",
+      "confidence": "inferred",
+      "label": "地址属于该网段；未验证物理接线"
+    },
+    {
+      "source": "host:192.168.10.23",
+      "target": "host:192.168.10.1",
+      "kind": "default-route",
+      "confidence": "configured",
+      "label": "该接口配置的默认路由（可能受更具体路由/VPN影响）"
+    },
+    {
+      "source": "host:192.168.10.23",
+      "target": "lldp:0",
+      "kind": "lldp-advertisement",
+      "confidence": "observed",
+      "label": "LLDP 通告 · 端口 Gi1/0/7 · 未验证物理直连"
+    },
+    {
+      "source": "host:192.168.10.23",
+      "target": "host:192.168.10.16",
+      "kind": "observed-traffic",
+      "confidence": "observed",
+      "label": "观察到通信 · TCP（非物理接线）"
+    },
+    {
+      "source": "host:192.168.10.8",
+      "target": "host:192.168.10.1",
+      "kind": "observed-traffic",
+      "confidence": "observed",
+      "label": "观察到通信 · UDP（非物理接线）"
+    }
+  ],
+  "flows": [
+    {
+      "source": "192.168.10.23",
+      "target": "192.168.10.16",
+      "protocol": "TCP",
+      "packets": 318,
+      "bytes": 297810
+    },
+    {
+      "source": "192.168.10.8",
+      "target": "192.168.10.1",
+      "protocol": "UDP",
+      "packets": 56,
+      "bytes": 4182
+    }
+  ],
+  "capture": {
+    "source": null,
+    "duration_s": null,
+    "packet_count": 1284,
+    "dropped_observations": null,
+    "truncated": null
+  },
+  "advertisements": [
+    {
+      "protocol": "LLDP",
+      "source_mac": "02:00:00:aa:bb:cc",
+      "chassis_id": "02:00:00:aa:bb:cc",
+      "port_id": "Gi1/0/7",
+      "system_name": "接入交换机（演示通告）",
+      "ttl": 120,
+      "last_seen": "2026-11-20T11:02:45+00:00"
+    }
+  ],
+  "warnings": [
+    "演示数据：本报告中的地址、设备、端口和通信数量均为虚构，不代表你的实际网络。",
+    "拓扑为当前接入点可观察的逻辑关系；普通主机无法可靠还原所有交换机端口、AP、VLAN 和物理网线连接。",
+    "被动嗅探仅覆盖当前接口收到的帧；交换式网络通常看不到其他设备之间的全部通信。"
+  ],
+  "identity_discovery": {
+    "packet_count": 0,
+    "query_count": 0,
+    "truncated": false
+  },
+  "summary": {
+    "device_count": 7,
+    "fresh_remote_devices": 5,
+    "cached_devices": 1,
+    "configured_only_devices": 0,
+    "packet_count": 1284,
+    "cancelled": false
+  },
+  "demo_notice": "演示数据：所有设备、类型、地址、通信与日志计数均为示例。"
+}
