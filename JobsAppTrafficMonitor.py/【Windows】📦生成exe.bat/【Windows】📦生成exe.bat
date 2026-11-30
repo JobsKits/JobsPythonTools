@@ -17,12 +17,13 @@ echo Script: %~f0
 echo Purpose: Build a self-contained JobsAppTrafficMonitor.exe for Windows.
 echo Impact: May install Python with winget and download PySide6/PyInstaller into JobsAppTrafficMonitor\build\windows-venv.
 echo Output: %DIST_DIR%\JobsAppTrafficMonitor.exe
-echo Cancel: Close this window before continuing if you do not accept these changes.
+echo Cancel: Type any character and press Enter, or press Ctrl+C.
 echo ========================================================================
 echo.
 echo Output: dist\YYYY.MM.DD HH-mm-ss\ using local build time, shared by all artifacts.
 echo Build clears old dist. On success, reveal output and launch the packaged app.
-pause
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -Command "if ([Console]::IsInputRedirected) { [Console]::Error.WriteLine('Run this build from an interactive terminal.'); exit 1 }; [Console]::Write('Press Enter to continue; any text or Ctrl+C cancels: '); $answer = [Console]::ReadLine(); if ($null -eq $answer -or $answer.Length -ne 0) { exit 1 }; exit 0"
+if errorlevel 1 exit /b 1
 
 rem 优先使用 Python Launcher，其次使用 PATH 内的 python。
 where py >nul 2>nul

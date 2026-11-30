@@ -26,7 +26,8 @@ echo 影响范围：在 JobsRemoteHost 内准备 .venv、tools、build，产物�
 echo 输出目录：%OUTPUT_DIR%
 echo ======================================================================
 echo.
-pause
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -Command "if ([Console]::IsInputRedirected) { [Console]::Error.WriteLine('Run this build from an interactive terminal.'); exit 1 }; [Console]::Write('Press Enter to continue; any text or Ctrl+C cancels: '); $answer = [Console]::ReadLine(); if ($null -eq $answer -or $answer.Length -ne 0) { exit 1 }; exit 0"
+if errorlevel 1 exit /b 1
 
 call :check_python || exit /b 1
 if /I "%MODE%"=="build-exe" (

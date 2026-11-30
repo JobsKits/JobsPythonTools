@@ -3,29 +3,50 @@ chcp 65001 >nul
 setlocal DisableDelayedExpansion
 set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
-cd /d "%~dp0..\"
+call :show_notice || exit /b 1
+cd /d "%~dp0..\" || goto :error
+if not exist "app.py" goto :error
+if not exist "requirements.txt" goto :error
 
-call :show_notice || goto :error
-
-echo [JobsMockTool] Create / reuse virtual environment...
-python -m venv .venv
-if errorlevel 1 goto :error
-
-call .venv\Scripts\activate
-
-python -c "import PySide6.QtWidgets, PySide6.QtWebEngineWidgets, PyInstaller" >nul 2>nul
+set "VENV_PYTHON=%CD%\.venv\Scripts\python.exe"
+set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
+set "PYLAUNCHER_ALLOW_INSTALL="
+if exist "%VENV_PYTHON%" goto :verify_venv
+if exist ".venv" (
+  >&2 echo The existing .venv has no Python. Move it aside or repair it before building.
+  goto :error
+)
+py -3 -c "import sys,venv; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)" >nul 2>nul
+if not errorlevel 1 goto :create_with_launcher
+python -c "import sys,venv; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)" >nul 2>nul
 if errorlevel 1 (
-  call :confirm_required_install "Missing project dependencies" || goto :error
-  python -m pip install -r requirements.txt || goto :error
-  python -c "import PySide6.QtWidgets, PySide6.QtWebEngineWidgets, PyInstaller" || goto :error
+  >&2 echo A working Python 3.11 or later is required to create .venv.
+  goto :error
+)
+python -m venv ".venv" || goto :error
+goto :verify_venv
+:create_with_launcher
+py -3 -m venv ".venv" || goto :error
+:verify_venv
+"%VENV_PYTHON%" -c "import sys; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)" >nul 2>nul
+if errorlevel 1 (
+  >&2 echo The project's .venv does not have a working Python 3.11 or later.
+  goto :error
 )
 
-python "%~dp0..\scripts\artifact_shortcuts.py\artifact_shortcuts.py" --root "%~dp0..\." --clear || goto :error
+"%VENV_PYTHON%" -c "import PySide6.QtWidgets, PySide6.QtWebEngineWidgets, PyInstaller" >nul 2>nul
+if errorlevel 1 (
+  call :confirm_required_install "Missing project dependencies" || goto :error
+  "%VENV_PYTHON%" -m pip install -r requirements.txt || goto :error
+  "%VENV_PYTHON%" -c "import PySide6.QtWidgets, PySide6.QtWebEngineWidgets, PyInstaller" || goto :error
+)
+
+call :confirm_cleanup || exit /b 1
+"%VENV_PYTHON%" "%~dp0..\scripts\artifact_shortcuts.py\artifact_shortcuts.py" --root "%~dp0..\." --clear || goto :error
 echo [JobsMockTool] Clean old build outputs...
-rmdir /s /q build 2>nul
-fsutil reparsepoint query "%~dp0..\dist" >nul 2>nul
-if not errorlevel 1 goto :error
-rmdir /s /q dist 2>nul
+if exist build rmdir /s /q build
+if exist build goto :error
+if exist dist rmdir /s /q dist
 if exist dist goto :error
 
 set "BUILD_STAMP="
@@ -38,7 +59,7 @@ echo [JobsMockTool] Build Windows executable folder...
 echo QtWebEngine is large. The generated exe must stay with the "%DIST_DIR%\JobsMockTool" folder.
 if not exist "build\pyinstaller-spec" mkdir "build\pyinstaller-spec"
 if not exist "build\pyinstaller-spec" goto :error
-pyinstaller --noconfirm --clean --specpath "build\pyinstaller-spec" --distpath "%DIST_DIR%" --windowed --onedir --name "JobsMockTool" --collect-all PySide6 app.py
+"%VENV_PYTHON%" -m PyInstaller --noconfirm --clean --specpath "build\pyinstaller-spec" --distpath "%DIST_DIR%" --windowed --onedir --name "JobsMockTool" --collect-all PySide6 app.py
 if errorlevel 1 goto :error
 
 echo.
@@ -48,7 +69,7 @@ echo   %DIST_DIR%\JobsMockTool\JobsMockTool.exe
 echo ============================================================
 echo.
 if not exist "%DIST_DIR%\JobsMockTool\JobsMockTool.exe" goto :error
-python "%~dp0..\scripts\artifact_shortcuts.py\artifact_shortcuts.py" --root "%~dp0..\." "%DIST_DIR%\JobsMockTool\JobsMockTool.exe" || goto :error
+"%VENV_PYTHON%" "%~dp0..\scripts\artifact_shortcuts.py\artifact_shortcuts.py" --root "%~dp0..\." "%DIST_DIR%\JobsMockTool\JobsMockTool.exe" || goto :error
 start "" explorer.exe "%DIST_DIR%"
 start "" /D "%DIST_DIR%\JobsMockTool" "%DIST_DIR%\JobsMockTool\JobsMockTool.exe"
 exit /b 0
@@ -82,7 +103,7 @@ echo   4. 使用 PyInstaller 打包 Windows 版 JobsMockTool。
 echo   5. 输出到：dist\YYYY.MM.DD HH-mm-ss\JobsMockTool\JobsMockTool.exe
 echo.
 echo 【注意】
-echo   - 旧的 build / dist 会被删除，已有构建产物会被覆盖。
+echo   - 清理旧的 build / dist 前需再输入大写 YES，其他输入取消。
 echo   - QtWebEngine 体积较大，构建可能较慢，请不要关闭窗口。
 echo   - 生成的 exe 需要和 dist\YYYY.MM.DD HH-mm-ss\JobsMockTool 文件夹内其他文件一起使用。
 echo.
@@ -108,3 +129,8 @@ if errorlevel 1 (
   exit /b 1
 )
 exit /b 0
+
+:confirm_cleanup
+rem Check both fixed output directories after exact confirmation and before cleanup.
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -Command "$ErrorActionPreference='Stop'; if ([Console]::IsInputRedirected) { exit 1 }; [Console]::Write('Delete old build and dist? Enter uppercase YES to continue: '); if ([Console]::ReadLine() -cne 'YES') { exit 1 }; foreach ($path in @('build','dist')) { try { $attributes=[IO.File]::GetAttributes([IO.Path]::GetFullPath($path)) } catch [IO.FileNotFoundException],[IO.DirectoryNotFoundException] { continue }; if (($attributes -band [IO.FileAttributes]::ReparsePoint) -or -not ($attributes -band [IO.FileAttributes]::Directory)) { throw ('Cannot clean linked or non-directory output: '+$path) } }; exit 0"
+exit /b %ERRORLEVEL%

@@ -26,7 +26,7 @@ rem END JOBS_TERMINAL_STYLE_V1
 setlocal DisableDelayedExpansion
 set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
-chcp 65001 >nul
+rem Python uses Unicode console IO. Leave the parent console code page alone.
 echo Jobs Hotspot - Windows native build
 echo Removes only this tool's old dist packages after Enter confirmation.
 echo Missing required dependencies: Enter installs; any input, including spaces, cancels.
@@ -36,6 +36,7 @@ echo Creates first-level EXE / ZIP shortcuts, opens output, then launches this b
 echo Log: JobsHotspot-build.log in the system temporary directory.
 if /i "%~1"=="--help" goto help
 if /i "%~1"=="-h" goto help
+if not exist "%~dp0..\JobsHotspot\scripts\build.py\build.py" goto missing_builder
 py -3 -c "import sys,venv,pathlib; assert sys.version_info >= (3,11)" >nul 2>&1
 if errorlevel 1 goto try_python
 set "JOBS_HOTSPOT_PYTHON=py"
@@ -49,20 +50,29 @@ set "JOBS_HOTSPOT_PYTHON_ARGS="
 :build
 set "PYTHONDONTWRITEBYTECODE=1"
 "%JOBS_HOTSPOT_PYTHON%" %JOBS_HOTSPOT_PYTHON_ARGS% "%~dp0..\JobsHotspot\scripts\build.py\build.py" %*
-if errorlevel 1 goto failed
-call :__JobsTerminalStyleStop & exit /b 0
+set "JOBS_BUILD_RESULT=%ERRORLEVEL%"
+if not "%JOBS_BUILD_RESULT%"=="0" goto failed
+goto finish
 :help
 echo Usage: double-click or run in a terminal. --help only displays this description.
 echo Builds on this Windows computer; the inner builder owns the confirmation prompt.
-call :__JobsTerminalStyleStop & exit /b 0
+set "JOBS_BUILD_RESULT=0"
+goto finish
+:missing_builder
+>&2 echo The bundled build.py was not found.
+goto entry_failed
 :no_python
 echo Install Python 3.11+ from https://www.python.org/downloads/ and enable PATH or Python Launcher.
+:entry_failed
+set "JOBS_BUILD_RESULT=1"
 :failed
 echo Build stopped. No old application will be launched. See the error and build log.
 pause
-call :__JobsTerminalStyleStop & exit /b 1
-
-call :__JobsTerminalStyleStop & exit /b %errorlevel%
+:finish
+call :__JobsTerminalStyleStop
+set "JOBS_BUILD_CLEANUP_RESULT=%ERRORLEVEL%"
+if "%JOBS_BUILD_RESULT%"=="0" if not "%JOBS_BUILD_CLEANUP_RESULT%"=="0" set "JOBS_BUILD_RESULT=%JOBS_BUILD_CLEANUP_RESULT%"
+exit /b %JOBS_BUILD_RESULT%
 :__JobsTerminalStyleStop
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop';$d=$env:JOBS_TERMINAL_STYLE_BATCH_DIR;if(-not [IO.Directory]::Exists($d)){exit 0};[IO.File]::WriteAllText((Join-Path $d 'done'),'done');$identity=[IO.File]::ReadAllLines((Join-Path $d 'worker.txt'));while(-not [IO.File]::Exists((Join-Path $d 'finished'))){try{$worker=[Diagnostics.Process]::GetProcessById([int]$identity[0]);if($worker.StartTime.ToUniversalTime().Ticks -ne [long]$identity[1]){throw 'Terminal guard identity changed.'}}catch{[Console]::Error.WriteLine('[Jobs] Terminal guard exited without a restore receipt. Check '+$env:TEMP+'\JobsTerminalStyle-'+$identity[0]+'-*.ps1');exit 1};[Threading.Thread]::Sleep(40)};try{$worker=[Diagnostics.Process]::GetProcessById([int]$identity[0]);if($worker.StartTime.ToUniversalTime().Ticks -eq [long]$identity[1]){$worker.WaitForExit()}}catch{};if([IO.File]::ReadAllText((Join-Path $d 'finished')) -ne 'OK'){[Console]::Error.WriteLine('[Jobs] Color restoration needs review; keep the recovery files.');exit 1};foreach($name in @('worker.ps1','parent.txt','worker.txt','ready','done','finished')){[IO.File]::Delete((Join-Path $d $name))};try{[IO.Directory]::Delete($d,$false)}catch{}"
 exit /b %errorlevel%
