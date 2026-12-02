@@ -670,10 +670,11 @@ import tempfile
 
 from PySide6.QtCore import (QLockFile, QSettings, QStandardPaths, Qt, QProcess,
                             QProcessEnvironment, QThread, QTimer, Signal)
+from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFormLayout,
                                QInputDialog, QMenu, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPushButton, QStackedWidget,
-                               QVBoxLayout, QWidget, QHBoxLayout)
+                               QStyle, QVBoxLayout, QWidget, QHBoxLayout)
 
 from .core import FileSwitcher, SwitchError, Vault, identity
 from .platforms import discover_apps, launch, require_stopped, close_app
@@ -884,7 +885,7 @@ class Window(QWidget):
         accepted = bool(dialog.exec())
         return dialog.textValue() if accepted else '', accepted
 
-    def message(self, title, body, *, confirm=False):
+    def message(self, title, body, *, confirm=False, red_question=False):
         dialog = QMessageBox(self)
         dialog.setOption(QMessageBox.Option.DontUseNativeDialog)
         dialog.setTextFormat(Qt.TextFormat.PlainText)
@@ -893,7 +894,23 @@ class Window(QWidget):
         if confirm:
             yes = dialog.addButton(self.text('是'), QMessageBox.ButtonRole.YesRole)
             no = dialog.addButton(self.text('否'), QMessageBox.ButtonRole.NoRole)
-            dialog.setIcon(QMessageBox.Icon.Question)
+            if red_question:
+                size = dialog.style().pixelMetric(QStyle.PixelMetric.PM_MessageBoxIconSize)
+                scale = dialog.devicePixelRatioF()
+                pixels = round(size * scale)
+                icon = QPixmap(pixels, pixels)
+                icon.setDevicePixelRatio(scale)
+                icon.fill(Qt.GlobalColor.transparent)
+                font = dialog.font()
+                font.setPixelSize(size)
+                font.setBold(True)
+                with QPainter(icon) as painter:
+                    painter.setFont(font)
+                    painter.setPen(QColor('#e53935'))
+                    painter.drawText(0, 0, size, size, Qt.AlignmentFlag.AlignCenter, '?')
+                dialog.setIconPixmap(icon)
+            else:
+                dialog.setIcon(QMessageBox.Icon.Question)
             dialog.setDefaultButton(no)
             dialog.setEscapeButton(no)
             dialog.exec()
@@ -1239,7 +1256,8 @@ class Window(QWidget):
         if who['key'] not in self.vault.data['profiles']:
             raise SwitchError('请先保存当前账户。')
         if self.message('切换账户', '将自动关闭所选 ChatGPT / Codex、保存最新登录态、切换账户并重启。\n'
-                        '正在运行的任务会被中断；应用无法正常退出时会清理其残留进程。继续？', confirm=True):
+                        '正在运行的任务会被中断；应用无法正常退出时会清理其残留进程。继续？',
+                        confirm=True, red_question=True):
             self.start_desktop_worker(program, engine, key)
 
     def start_desktop_worker(self, program, engine=None, key=None):
