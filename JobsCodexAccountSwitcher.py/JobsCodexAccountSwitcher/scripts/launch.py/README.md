@@ -30,6 +30,8 @@ python "./launch.py"
 
 会启动本工具 GUI；需要预先满足项目依赖，路径检查与导入检查不代表已完成 GUI 或跨机运行验收。
 
+使用 `python "./launch.py" --codex-home PATH` 可为本次启动指定 Codex 数据目录。正常重启后恢复已保存的目录。账户库仍使用工具的系统应用数据目录。
+
 ## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、路径与验证 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 脚本采用同名目录包装，项目位置从源码实际位置定位；完整项目复制、改名后仍需保留相对结构。配套源码、测试或构建资源不能只复制本脚本后假定齐全。Python 版本、依赖与平台限制见上级工具说明；本文件不添加新的分发运行时。

@@ -14,6 +14,7 @@
 
 | 入口 | 行为及相对 2.0.5 的变化 | 默认与持久化 | 源码 |
 | --- | --- | --- | --- |
+| 终端 `wizard` | 网卡页按 `←` 返回功能选择，可重新选择运行方式 | 回车使用本页默认项。待选网卡只保留于本轮，选定后才交给报告流程 | [向导](../JobsNetScoper/src/netscope/cli.py) · [终端输入](../JobsNetScoper/src/netscope/console.py) |
 | 扫描、嗅探、缓存、环境诊断 | 按所选网卡和网段采集证据。macOS 空邻居缓存增加诊断；过滤系统占位本机 MAC。ARP 发现无法运行时，报告标明部分覆盖 | 启动刷新网卡；扫描与嗅探由用户启动。真实观测、缓存、配置各有独立状态。成功任务可生成本地报告 | [系统读取](../JobsNetScoper/src/netscope/system.py) · [ARP](../JobsNetScoper/src/netscope/lan.py) · [任务](../JobsNetScoper/src/netscope/gui/service.py) |
 | 嗅探权限弹窗 | macOS BPF 权限导致嗅探失败后显示说明，左「取消」，右「修复抓包权限」。后者启动原生授权并复检；已有有效拓扑和报告可继续使用 | 主界面没有常驻修复按钮。默认焦点是取消；修复仅在用户选中后执行。权限由系统管理，设备重建后可能失效 | [交互](../JobsNetScoper/src/netscope/gui/main.py) · [权限](../JobsNetScoper/src/netscope/capture_permissions.py) |
 | 窗口与顶栏 | 原生窗框显示 JobsNetScoper。主题、语言和当前模式同排，长译文适配最小支持窗口 | 主题、语言默认跟随系统并记住用户选择。macOS 语言按系统首选语言顺序匹配；无匹配时回退英文 | [窗口](../JobsNetScoper/src/netscope/gui/main.py) · [语言](../JobsNetScoper/src/netscope/gui/i18n.py) · [主题](../JobsNetScoper/src/netscope/gui/theme.py) |
@@ -30,6 +31,8 @@
 | macOS APP 与 DMG | 打包嵌入十种语言的本地网络授权说明，系统统一管理授权 | 现行构建为本地 ad-hoc 签名；Network Topology Observation 由 Apple 签名与描述文件另行授权 | [构建器](../JobsNetScoper/src/netscope/build.py) · [授权说明](../docs/macOS抓包权限.md) |
 
 ## 二、<span id="verification">实际验证与待核</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+- 终端向导源码通过 19 项 CLI 测试及 macOS 伪终端回退测试。测试使用隔离网卡清单，未触发扫描。Windows 控制台实测和新版打包待核。
 
 - 2.1.1 在 macOS Cocoa 运行 92 项相关测试，通过保存、重新扫描预览及最终结果、重启、恢复自动判断及同地址 MAC 变化的回归。用隔离配置和模拟扫描结果复现旧版名称被覆盖。
 - 2.1.0 在 macOS Cocoa 完成 60 项交互及数据回归。通过合成报告验证归属、上联与计数；确认本机图形和列表双击提交根目录 URL。用系统客户端替身验证连接成功交接、失败重试和历史报告的本机记录。

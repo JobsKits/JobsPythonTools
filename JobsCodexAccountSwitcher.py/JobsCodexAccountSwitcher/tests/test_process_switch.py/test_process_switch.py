@@ -25,6 +25,61 @@ class ProcessSwitchTests(unittest.TestCase):
             with self.assertRaisesRegex(SwitchError, 'PID 123'):
                 platforms.require_stopped()
 
+    def test_preflight_excludes_selected_processes_only_and_guard_remains_strict(self):
+        desktop = SimpleNamespace(pid=101, info={'pid': 101, 'name': 'ChatGPT'})
+        child = SimpleNamespace(pid=102, info={'pid': 102, 'name': 'codex'})
+        other = SimpleNamespace(pid=103, info={'pid': 103, 'name': 'codex'})
+        target = [desktop, child]
+        with patch.object(platforms.psutil, 'process_iter', return_value=target) as scan:
+            platforms.require_stopped(excluding=target)
+            with self.assertRaisesRegex(SwitchError, 'PID 101'):
+                platforms.require_stopped()
+            scan.return_value = target + [other]
+            with self.assertRaises(platforms.ClientsRunning) as raised:
+                platforms.require_stopped(excluding=target)
+            self.assertEqual(raised.exception.clients, [(103, 'codex')])
+
+    def test_vscode_paths_identify_backend_without_disclosing_paths(self):
+        for executable in (
+            '/home/example/.vscode/extensions/openai.chatgpt-1.2/bin/macos-aarch64/codex',
+            r'C:\Users\example\.vscode\extensions\openai.chatgpt-1.2\bin\windows-x64\codex.exe',
+        ):
+            name = 'codex.exe' if executable.endswith('.exe') else 'codex'
+            ide = SimpleNamespace(pid=201, info={'pid': 201, 'name': name, 'exe': executable})
+            cli = SimpleNamespace(pid=202, info={'pid': 202, 'name': 'codex', 'exe': None})
+            with self.subTest(path=executable), patch.object(
+                platforms.psutil, 'process_iter', return_value=[ide, cli]
+            ), self.assertRaises(platforms.ClientsRunning) as raised:
+                platforms.require_stopped()
+            self.assertEqual(raised.exception.clients, [(201, 'VS Code · Codex'), (202, 'codex')])
+            self.assertNotIn('example', str(raised.exception))
+
+    def test_new_client_at_close_blocks_before_quit_even_if_desktop_is_absent(self):
+        desktop = Mock(pid=111, info={'pid': 111, 'name': 'ChatGPT'})
+        cli = Mock(pid=222, info={'pid': 222, 'name': 'codex'})
+        for targets in ([desktop], []):
+            with (
+                self.subTest(running=bool(targets)),
+                patch.object(platforms, 'app_processes', return_value=targets),
+                patch.object(platforms.psutil, 'process_iter', return_value=targets + [cli]),
+                patch.object(platforms.subprocess, 'run') as run,
+                self.assertRaisesRegex(platforms.ClientsRunning, 'PID 222'),
+            ):
+                platforms.close_app(Path('Example.app'))
+            run.assert_not_called()
+            desktop.terminate.assert_not_called()
+            desktop.kill.assert_not_called()
+            cli.terminate.assert_not_called()
+            cli.kill.assert_not_called()
+
+    def test_process_scan_error_stops_before_quit(self):
+        with (
+            patch.object(platforms, 'app_processes', return_value=[]),
+            patch.object(platforms.psutil, 'process_iter', side_effect=platforms.psutil.AccessDenied()),
+            self.assertRaisesRegex(SwitchError, '无法可靠检查进程'),
+        ):
+            platforms.close_app(Path('Example.app'))
+
     def test_worker_order(self):
         order = []
         engine = Mock()

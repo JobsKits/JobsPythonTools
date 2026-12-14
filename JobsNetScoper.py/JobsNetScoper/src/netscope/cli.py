@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from datetime import datetime
 
 from . import __version__
-from .console import confirm, question, safe_text
+from .console import confirm, number_with_back, question, safe_text
 from .topology import (build_report, choose_interface, demo_report,
                        eligible_interfaces, make_scope)
 
@@ -119,19 +119,21 @@ def wizard() -> argparse.Namespace | None:
     print("功能：读取本机网卡/路由，发现所选局域网设备，输出离线 HTML、JSON 和 CSV。")
     print("基础扫描使用 Python 标准库；不会自动安装软件。报告写入用户主目录 JobsNetScoper/reports。")
     print("仅在你有权限检查的网络使用。逻辑网段与通信记录不等于物理网线连接。\n")
-    print("  1  发现当前局域网设备（默认；发送有限 ICMP 探测）")
-    print("  2  只查看已有邻居缓存（不主动探测）")
-    print("  3  被动嗅探 30 秒（需要 Scapy；Windows 还需 Npcap）")
-    print("  4  查看演示拓扑（虚构数据，无网络访问）")
-    print("  q  退出\n")
-    answer = question("选择功能 [1]：").strip().lower() or "1"
-    if answer == "q":
-        return None
     commands = {"1": "scan", "2": "observe", "3": "sniff", "4": "demo"}
-    if answer not in commands:
-        raise ValueError("无效选择，请重新运行并选择 1、2、3、4 或 q。")
-    args = parser().parse_args([commands[answer], "--open"])
-    if answer != "4":
+    while True:
+        print("  1  发现当前局域网设备（默认；发送有限 ICMP 探测）")
+        print("  2  只查看已有邻居缓存（不主动探测）")
+        print("  3  被动嗅探 30 秒（需要 Scapy；Windows 还需 Npcap）")
+        print("  4  查看演示拓扑（虚构数据，无网络访问）")
+        print("  q  退出\n")
+        answer = question("选择功能 [1]：").strip().lower() or "1"
+        if answer == "q":
+            return None
+        if answer not in commands:
+            raise ValueError("无效选择，请重新运行并选择 1、2、3、4 或 q。")
+        args = parser().parse_args([commands[answer], "--open"])
+        if answer == "4":
+            return args
         from .system import inspect_system
 
         snapshot = inspect_system()
@@ -139,12 +141,15 @@ def wizard() -> argparse.Namespace | None:
         if not interfaces:
             raise ValueError("没有可用 IPv4 网卡。")
         print("\n若同时开着 VPN/虚拟网卡，请选择实际连接路由器的 Wi-Fi 或以太网网卡。")
-        choice = question("输入网卡序号 [1]：").strip() or "1"
-        if not choice.isdigit() or not 1 <= int(choice) <= len(interfaces):
+        choice = number_with_back("输入网卡序号 [1]；← 返回功能选择：")
+        if choice is None:
+            continue
+        choice = choice.strip() or "1"
+        if not choice.isdecimal() or not 1 <= int(choice) <= len(interfaces):
             raise ValueError("无效的网卡序号。")
         args.interface = interfaces[int(choice) - 1]["ipv4"]
         args._snapshot = snapshot
-    return args
+        return args
 
 
 def output_directory(args: argparse.Namespace) -> Path:

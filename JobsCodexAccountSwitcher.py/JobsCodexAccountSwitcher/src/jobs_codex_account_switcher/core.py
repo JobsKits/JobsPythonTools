@@ -207,7 +207,7 @@ class FileSwitcher:
         if data.get('cli_auth_credentials_store', 'file') != 'file':
             raise SwitchError('当前是 keyring / auto / ephemeral 存储，不支持文件切换；工具不自动改配置。')
         if require_auth and not self.auth.is_file():
-            raise SwitchError('没有 auth.json；请先完成 Codex 登录并核实实际存储模式。')
+            raise SwitchError('所选 Codex 数据目录中没有 auth.json。请核对目录，再检查 Codex 登录和凭据存储方式。')
 
     @contextmanager
     def locked(self, require_auth=True):

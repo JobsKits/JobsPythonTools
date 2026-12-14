@@ -831,6 +831,153 @@ class UITests(unittest.TestCase):
             self.assertNotIn('切换选中账户并启动 Codex', [button.text() for button in window.findChildren(QPushButton)])
             window.close()
 
+    def test_expired_packaged_smoke_home_is_removed_but_custom_home_is_kept(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            settings = QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat)
+            smoke_home = root / 'codex-switcher-packaged-smoke.abcdef' / 'codex'
+            fallback = root / 'fallback'
+            settings.setValue('codex_home', str(smoke_home))
+            with patch.dict(os.environ, CODEX_HOME=str(fallback)), \
+                    patch('jobs_codex_account_switcher.app.tempfile.gettempdir', return_value=temp):
+                window = Window(root, settings)
+                self.assertEqual(window.home.text(), str(fallback))
+                self.assertFalse(settings.contains('codex_home'))
+                window.close()
+
+                custom_home = root / 'custom'
+                settings.setValue('codex_home', str(custom_home))
+                reopened = Window(root, settings)
+                self.assertEqual(reopened.home.text(), str(custom_home))
+                self.assertEqual(settings.value('codex_home'), str(custom_home))
+                reopened.close()
+
+    def test_switch_keeps_preference_until_success_and_honors_one_run_override(self):
+        from test_core import auth
+
+        for override in (False, True):
+            with self.subTest(override=override), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                home = root / 'test-codex'
+                home.mkdir()
+                auth_file = home / 'auth.json'
+                settings = QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat)
+                saved_home = str(root / 'saved-codex')
+                settings.setValue('codex_home', saved_home)
+                window = Window(root, settings, codex_home_override=home if override else None)
+                if not override:
+                    window.home.setText(str(home))
+                program = root / ('Example.app' if sys.platform == 'darwin' else 'Example.exe')
+                program.touch()
+                window.program.setText(str(program))
+                source, target = auth('source'), auth('target')
+                window.vault.capture('A', source)
+                window.vault.capture('B', target)
+                window.refresh()
+
+                with patch.object(window, 'message', return_value=True) as message, \
+                        patch('jobs_codex_account_switcher.app.app_processes', return_value=[]), \
+                        patch('jobs_codex_account_switcher.app.close_app') as close, \
+                        patch('jobs_codex_account_switcher.app.require_stopped'), \
+                        patch('jobs_codex_account_switcher.app.launch') as launch:
+                    window.list.itemDoubleClicked.emit(window.list.item(1))
+                    self.assertIn('没有 auth.json', message.call_args.args[1])
+                    close.assert_not_called()
+                    self.assertEqual(settings.value('codex_home'), saved_home)
+                    message.reset_mock()
+
+                    auth_file.write_bytes(source)
+                    window.list.itemDoubleClicked.emit(window.list.item(1))
+                    deadline = time.monotonic() + 5
+                    while window.switch_worker and time.monotonic() < deadline:
+                        self.app.processEvents()
+                        time.sleep(0.01)
+                    self.assertIsNone(window.switch_worker)
+                    message.assert_called_once()
+                    close.assert_called_once_with(program.absolute())
+                    launch.assert_called_once_with(program.absolute())
+                    self.assertEqual(auth_file.read_bytes(), target)
+                    self.assertEqual(settings.value('codex_home'), saved_home if override else str(home.absolute()))
+                window.close()
+
+    def test_client_block_preserves_desktop_and_selection_then_rechecks_before_confirm(self):
+        from test_core import auth
+        from jobs_codex_account_switcher.platforms import ClientsRunning
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            program = root / ('Example.app' if sys.platform == 'darwin' else 'Example.exe')
+            program.touch()
+            source, target = auth('source'), auth('target')
+            auth_file = root / 'auth.json'
+            auth_file.write_bytes(source)
+            settings = QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat)
+            window = Window(root, settings, codex_home_override=root)
+            window.program.setText(str(program))
+            window.vault.capture('A', source)
+            key = window.vault.capture('B', target)
+            window.refresh()
+            blocked = ClientsRunning([(201, 'VS Code · Codex')])
+            with (
+                patch('jobs_codex_account_switcher.app.app_processes', return_value=[]),
+                patch('jobs_codex_account_switcher.app.require_stopped',
+                      side_effect=[blocked, blocked, None, None, None]) as check,
+                patch.object(window, 'recheck_clients', side_effect=[False, True]) as recheck,
+                patch.object(window, 'message', return_value=True) as confirm,
+                patch('jobs_codex_account_switcher.app.close_app') as close,
+                patch('jobs_codex_account_switcher.app.launch') as launch,
+            ):
+                window.list.itemDoubleClicked.emit(window.list.item(1))
+                recheck.assert_called_once_with(blocked.clients)
+                close.assert_not_called()
+                launch.assert_not_called()
+                confirm.assert_not_called()
+                self.assertEqual(window.selected(), key)
+                self.assertEqual(auth_file.read_bytes(), source)
+                self.assertFalse(settings.contains('program'))
+                window.switch()
+                deadline = time.monotonic() + 5
+                while window.switch_worker and time.monotonic() < deadline:
+                    self.app.processEvents()
+                    time.sleep(0.01)
+                self.assertIsNone(window.switch_worker)
+                self.assertEqual(check.call_count, 5)
+                self.assertEqual([call.kwargs for call in check.call_args_list[-2:]], [{}, {}])
+                confirm.assert_called_once()
+                close.assert_called_once_with(program.absolute())
+                launch.assert_called_once_with(program.absolute())
+                self.assertEqual(auth_file.read_bytes(), target)
+            window.close()
+
+    def test_recheck_dialog_localized_and_escape_cancels(self):
+        from PySide6.QtCore import QTimer, Qt
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QMessageBox
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
+            for language, retry, cancel in (('zh-CN', '重新检查', '取消'), ('en', 'Check again', 'Cancel')):
+                window.language_combo.setCurrentIndex(window.language_combo.findData(language))
+                observed = {}
+
+                def dismiss():
+                    dialog = self.app.activeModalWidget()
+                    if isinstance(dialog, QMessageBox):
+                        observed['buttons'] = {button.text() for button in dialog.buttons()}
+                        observed['default'] = dialog.defaultButton().text()
+                        observed['message'] = dialog.informativeText()
+                        QTest.keyClick(dialog, Qt.Key.Key_Escape)
+
+                QTimer.singleShot(0, dismiss)
+                self.assertFalse(window.recheck_clients([(201, 'VS Code · Codex')]))
+                self.assertEqual(observed['buttons'], {retry, cancel})
+                self.assertEqual(observed['default'], cancel)
+                self.assertIn('VS Code · Codex  (PID 201)', observed['message'])
+                if sys.platform == 'darwin':
+                    self.assertIn('⌘Q', observed['message'])
+            window.close()
+
     def test_blank_menu_refresh_and_many_accounts_scroll(self):
         from PySide6.QtCore import QPoint
         from PySide6.QtWidgets import QMenu, QPushButton

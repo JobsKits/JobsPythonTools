@@ -677,7 +677,8 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, 
                                QStyle, QVBoxLayout, QWidget, QHBoxLayout)
 
 from .core import FileSwitcher, SwitchError, Vault, identity
-from .platforms import discover_apps, launch, require_stopped, close_app
+from .platforms import (VSCODE_CLIENT, ClientsRunning, app_processes, close_app,
+                        discover_apps, launch, require_stopped)
 from .appearance import apply_appearance
 from .localization import DEFAULT_LANGUAGE, LANGUAGES, translate
 
@@ -717,7 +718,7 @@ class SwitchWorker(QThread):
 
 
 class Window(QWidget):
-    def __init__(self, data_dir: Path, settings=None):
+    def __init__(self, data_dir: Path, settings=None, *, codex_home_override: Path | None = None):
         super().__init__()
         self.data_dir = data_dir
         self.vault = None
@@ -728,6 +729,7 @@ class Window(QWidget):
         self.close_after_enrollment = False
         self.notice = None
         self.settings = settings if settings is not None else QSettings('Jobs', 'CodexAccountSwitcher')
+        self.codex_home_override = codex_home_override
         self.language = self.settings.value('language', DEFAULT_LANGUAGE)
         if not isinstance(self.language, str) or self.language not in LANGUAGES:
             self.language = DEFAULT_LANGUAGE
@@ -774,7 +776,7 @@ class Window(QWidget):
         intro.setWordWrap(True)
         layout.addWidget(intro)
         form = QFormLayout()
-        self.home = QLineEdit(self.settings.value('codex_home', os.environ.get('CODEX_HOME', str(Path.home() / '.codex'))))
+        self.home = QLineEdit(str(self.initial_codex_home()))
         form.addRow(self.localize(QLabel(), 'Codex 数据目录'), self.home)
         self.program = QLineEdit(self.settings.value('program', ''))
         if not self.program.text():
@@ -929,13 +931,41 @@ class Window(QWidget):
         except Exception:
             self.message('操作未完成', '操作失败，未输出凭据。请检查当前登录账户，必要时完整退出 Codex 后选择原账户切换。')
 
+    def initial_codex_home(self):
+        """恢复用户选择，清理旧版误保存的打包验收目录。"""
+        if self.codex_home_override is not None:
+            return self.codex_home_override
+        saved_home = self.settings.value('codex_home', '', type=str)
+        if saved_home:
+            path = Path(saved_home).expanduser()
+            temporary_roots = {Path(tempfile.gettempdir()).resolve()}
+            if sys.platform == 'darwin':
+                temporary_roots.add(Path('/tmp').resolve())
+            stale_smoke_home = (
+                path.name == 'codex'
+                and path.parent.name.startswith('codex-switcher-packaged-smoke.')
+                and path.is_absolute()
+                and not path.parent.exists()
+                and not path.parent.is_symlink()
+                and path.parent.parent.resolve() in temporary_roots
+            )
+            if not stale_smoke_home:
+                return path
+            self.settings.remove('codex_home')
+            self.settings.sync()
+        return Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex').expanduser()
+
     def engine(self):
         if not self.vault:
             raise SwitchError('请先解锁账户库。')
         home = Path(self.home.text()).expanduser().absolute()
-        self.settings.setValue('codex_home', str(home))
-        self.settings.setValue('program', self.program.text())
         return FileSwitcher(home, self.vault, require_stopped)
+
+    def save_switch_paths(self, home, program):
+        """成功后保存正式窗口中的路径，命令行覆盖只在本次启动生效。"""
+        if self.codex_home_override is None:
+            self.settings.setValue('codex_home', str(home))
+            self.settings.setValue('program', str(program))
 
     def selected_key(self):
         items = self.list.selectedItems()
@@ -1228,7 +1258,9 @@ class Window(QWidget):
     def capture(self):
         label, ok = self.prompt_text('保存当前账户', '账户备注')
         if ok:
-            self.engine().capture(label)
+            engine = self.engine()
+            engine.capture(label)
+            self.save_switch_paths(engine.home, self.program.text())
             self.refresh()
 
     def desktop_program(self):
@@ -1243,18 +1275,50 @@ class Window(QWidget):
         self.settings.setValue('program', str(program))
         self.start_desktop_worker(program)
 
+    def recheck_clients(self, clients):
+        dialog = QMessageBox(self)
+        dialog.setOption(QMessageBox.Option.DontUseNativeDialog)
+        dialog.setTextFormat(Qt.TextFormat.PlainText)
+        dialog.setIcon(QMessageBox.Icon.Warning)
+        dialog.setWindowTitle(self.text('切换账户'))
+        dialog.setText(self.text('以下客户端仍在运行'))
+        lines = [f'{name}  (PID {pid})' for pid, name in clients]
+        if len(lines) > 6:
+            dialog.setDetailedText('\n'.join(lines))
+            lines = lines[:6] + ['…']
+        lines.extend(['', self.text('请先保存工作并完全退出列出的客户端，再点“重新检查”。')])
+        if sys.platform == 'darwin' and any(name == VSCODE_CLIENT for _, name in clients):
+            lines.append(self.text('在 Mac 上，切到 VS Code 后按 ⌘Q 退出。'))
+        lines.append(self.text('切换器未关闭桌面应用，也未更改登录文件。'))
+        dialog.setInformativeText('\n'.join(lines))
+        retry = dialog.addButton(self.text('重新检查'), QMessageBox.ButtonRole.AcceptRole)
+        cancel = dialog.addButton(self.text('取消'), QMessageBox.ButtonRole.RejectRole)
+        dialog.setDefaultButton(cancel)
+        dialog.setEscapeButton(cancel)
+        dialog.exec()
+        recheck = dialog.clickedButton() is retry
+        dialog.deleteLater()
+        return recheck
+
     def switch(self):
         if self.switch_worker or self.login_process:
             raise SwitchError('账户切换正在进行。')
         key = self.selected()
-        program = self.desktop_program()
         engine = self.engine()
-        engine.check_storage()
-        who = identity(engine.auth.read_bytes())
-        if who['key'] == key:
-            raise SwitchError('当前缓存已经是该账户，无需切换。')
-        if who['key'] not in self.vault.data['profiles']:
-            raise SwitchError('请先保存当前账户。')
+        while True:
+            program = self.desktop_program()
+            engine.check_storage()
+            who = identity(engine.auth.read_bytes())
+            if who['key'] == key:
+                raise SwitchError('当前缓存已经是该账户，无需切换。')
+            if who['key'] not in self.vault.data['profiles']:
+                raise SwitchError('请先保存当前账户。')
+            try:
+                require_stopped(excluding=app_processes(program))
+                break
+            except ClientsRunning as error:
+                if not self.recheck_clients(error.clients):
+                    return
         if self.message('切换账户', '将自动关闭所选 ChatGPT / Codex、保存最新登录态、切换账户并重启。\n'
                         '正在运行的任务会被中断；应用无法正常退出时会清理其残留进程。继续？',
                         confirm=True, red_question=True):
@@ -1273,6 +1337,8 @@ class Window(QWidget):
         success = '已请求启动 Codex。' if launching else '已切换本地账户并请求启动 Codex。'
 
         def complete(error):
+            if not error and engine is not None:
+                self.save_switch_paths(engine.home, program)
             self.setEnabled(True)
             self.refresh(None if error else success)
             if error:
@@ -1320,7 +1386,7 @@ class Window(QWidget):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Jobs Codex 账户切换器')
-    parser.add_argument('--codex-home', type=Path)
+    parser.add_argument('--codex-home', type=Path, help='仅为本次启动指定 Codex 数据目录')
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     home = args.codex_home.expanduser().absolute() if args.codex_home is not None else None
     app = QApplication([sys.argv[0]])
@@ -1333,9 +1399,7 @@ def main(argv=None):
     if not lock.tryLock(0):
         QMessageBox.warning(None, '已有实例', '账户切换器已经运行。')
         return 1
-    window = Window(data_dir)
-    if home is not None:
-        window.home.setText(str(home))
+    window = Window(data_dir, codex_home_override=home)
     window.show()
     return app.exec()
 

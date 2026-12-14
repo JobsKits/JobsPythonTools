@@ -10,6 +10,13 @@ import psutil
 from .core import SwitchError
 
 
+VSCODE_CLIENT = 'VS Code · Codex'
+CLIENT_NAMES = {
+    'codex', 'chatgpt', 'codexplusplus', 'codex++', 'codex-code-mode-host',
+    'codex.exe', 'chatgpt.exe', 'codexplusplus.exe', 'codex-code-mode-host.exe',
+}
+
+
 def discover_apps():
     """按 Bundle ID 发现 macOS 官方应用；Windows 使用用户选择路径。"""
     found = []
@@ -30,18 +37,40 @@ def discover_apps():
     return found
 
 
-def require_stopped():
-    """拒绝任何 Codex、ChatGPT、已知包装器进程，包括 CLI 和后端。"""
-    names = ('codex', 'chatgpt', 'codexplusplus', 'codex++')
+class ClientsRunning(SwitchError):
+    """仅保留可展示的来源和 PID，不展示路径、命令行或环境。"""
+    def __init__(self, clients):
+        self.clients = clients
+        pid, name = clients[0]
+        super().__init__(f'检测到其它 Codex / CLI / IDE 后端仍在运行（PID {pid}：{name}）。请关闭该客户端后重试。')
+
+
+def _client_name(info):
+    executable = (info.get('exe') or '').replace('\\', '/').casefold()
+    if any(f'/{folder}/extensions/openai.chatgpt-' in executable
+           for folder in ('.vscode', '.vscode-insiders')):
+        return VSCODE_CLIENT
+    return info['name']
+
+
+def require_stopped(*, excluding=()):
+    """关闭前可排除已定位的桌面进程，写入前始终检查全部客户端。"""
+    clients = []
     try:
-        for process in psutil.process_iter(['pid', 'name']):
+        for process in psutil.process_iter(['pid', 'name', 'exe']):
             if process.info['pid'] == os.getpid():
                 continue
             name = (process.info['name'] or '').lower()
-            if name in names or name in ('codex.exe', 'chatgpt.exe', 'codexplusplus.exe', 'codex-code-mode-host', 'codex-code-mode-host.exe') or name.startswith('codex ('):
-                raise SwitchError(f'检测到其它 Codex / CLI / IDE 后端仍在运行（PID {process.pid}：{process.info["name"]}）。请关闭该客户端后重试。')
-    except (psutil.AccessDenied, psutil.Error):
+            if name not in CLIENT_NAMES and not name.startswith('codex ('):
+                continue
+            label = _client_name(process.info)
+            if label != VSCODE_CLIENT and process in excluding:
+                continue
+            clients.append((process.pid, label))
+    except psutil.Error:
         raise SwitchError('无法可靠检查进程，停止切换。') from None
+    if clients:
+        raise ClientsRunning(clients)
 
 
 def launch(path: Path):
@@ -77,7 +106,7 @@ def app_processes(path: Path):
     root = str(path.resolve())
     found = {}
     for process in psutil.process_iter(['pid', 'exe', 'name']):
-        if process.pid == os.getpid():
+        if process.pid == os.getpid() or process.pid in found:
             continue
         executable = process.info['exe']
         if not executable:
@@ -101,6 +130,8 @@ def app_processes(path: Path):
 def close_app(path: Path):
     """先正常退出，等待后清理目标程序残留；不触碰无关 Codex 客户端。"""
     processes = app_processes(path)
+    # 确认框停留期间可能打开了新的客户端，退出桌面前重新核对。
+    require_stopped(excluding=processes)
     if not processes:
         return
     if sys.platform == 'darwin':

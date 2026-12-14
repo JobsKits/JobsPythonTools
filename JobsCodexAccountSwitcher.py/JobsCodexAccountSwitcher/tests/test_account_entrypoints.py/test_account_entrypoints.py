@@ -670,7 +670,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 
 class AccountEntrypointTests(unittest.TestCase):
@@ -678,30 +678,27 @@ class AccountEntrypointTests(unittest.TestCase):
 
     def launch_isolated_application(self, arguments):
         from jobs_codex_account_switcher import app
-        window = MagicMock()
         with tempfile.TemporaryDirectory() as temp:
             with patch.object(app, 'QApplication') as application, \
                     patch.object(app, 'QStandardPaths') as paths, \
                     patch.object(app, 'QLockFile') as lock, \
-                    patch.object(app, 'Window', return_value=window):
+                    patch.object(app, 'Window') as window:
                 paths.writableLocation.return_value = temp
                 lock.return_value.tryLock.return_value = True
                 application.return_value.exec.return_value = 0
                 self.assertEqual(app.main(arguments), 0)
-        return window
+        return window.call_args.kwargs['codex_home_override']
 
     def test_explicit_home_applies_both_argument_forms(self):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp) / '所选 Codex 目录'
             for arguments in (['--codex-home', str(home)], ['--codex-home=' + str(home)]):
                 with self.subTest(arguments=arguments):
-                    window = self.launch_isolated_application(arguments)
-                    window.home.setText.assert_called_once_with(str(home.absolute()))
+                    self.assertEqual(self.launch_isolated_application(arguments), home.absolute())
             self.assertFalse(home.exists())
 
     def test_no_explicit_home_preserves_window_preferences(self):
-        window = self.launch_isolated_application([])
-        window.home.setText.assert_not_called()
+        self.assertIsNone(self.launch_isolated_application([]))
 
     def run_entrypoint(self, arguments, *, stdlib_only=False, input_text=None):
         environment = os.environ.copy()

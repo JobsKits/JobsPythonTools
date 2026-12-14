@@ -56,6 +56,7 @@
 | `JobsCodexTokenMonitor` | `./JobsCodexTokenMonitor.py/` | 独立显示 Codex 每轮输入 / 输出 Token；主面板常驻“窗口置顶”复选框，主题及会话联动统一从 `⋯ → 设置…` 进入。 | [说明](./JobsCodexTokenMonitor.py/README.md)、双端打包入口 |
 | `JobsSSHKeyMgr` | [功能与操作](./JobsSSHKeyMgr.py/README.md) | 可编辑邮箱、GitHub SSH 生成 / 复用与配置、agent、GitHub 登记和验证；十语言、三主题、主页面公钥复制面板、算法推荐、独立 SSH 重测及 Token 网页。 | 双端源码运行与打包入口，Windows 原生桌面验收待执行 |
 | `JobsHotspot` | [功能与操作](./JobsHotspot.py/README.md) | 有线／USB 网络转 Wi-Fi 热点，突出入口／出口流量、图文诊断、圆形开关、状态栏／托盘及十语言三主题。 | [MacOS](./JobsHotspot.py/【MacOS】📦生成dmg.command/README.md) / [Windows](./JobsHotspot.py/【Windows】📦生成exe.bat/README.md) 本机打包；真实启停需目标机验收 |
+| `JobsScreenCapture` | [功能与操作](./JobsScreenCapture.py/README.md) | 框选后可截图或录制带系统声音的 MP4，支持截图标注和置顶贴图。 | [MacOS 打包](./JobsScreenCapture.py/【MacOS】📦生成dmg.command/README.md) / [WindowsOS 打包](./JobsScreenCapture.py/【Windows】📦生成exe.bat/README.md) |
 
 个人 SSH 图形工具与 `JobsCommand@Gits` 的 MacOS / WindowsOS 黑窗脚本分开维护；GUI 内嵌跨端实现，不依赖 Gits 仓库位置；本工具由总仓作为普通源码目录管理。默认邮箱为 `295060456@qq.com`，用户可编辑；已有保存邮箱优先恢复。
 
@@ -75,7 +76,8 @@
 ├── JobsCodexAccountSwitcher.py/
 ├── JobsCodexTokenMonitor.py/
 ├── JobsSSHKeyMgr.py/
-└── JobsHotspot.py/
+├── JobsHotspot.py/
+└── JobsScreenCapture.py/
 ```
 
 - `./README.md`：当前整库说明和工具索引。

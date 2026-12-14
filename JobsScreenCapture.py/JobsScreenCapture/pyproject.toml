@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jobs-screen-capture"
+version = "0.2.1"
+description = "Jobs 框选截图、贴图与区域录屏"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "PySide6-Addons>=6.8,<7",
+    "PySide6-Essentials>=6.8,<7",
+    "av>=16,<19",
+    "pyobjc-framework-ScreenCaptureKit>=11,<14; sys_platform == 'darwin'",
+    "PyAudioWPatch>=0.2.12.9,<0.3; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+build = ["PyInstaller>=6.19,<7"]
+
+[project.gui-scripts]
+jobs-screen-capture = "jobs_screen_capture.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
