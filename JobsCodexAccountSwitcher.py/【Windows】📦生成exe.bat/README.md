@@ -18,7 +18,7 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-JobsCodexAccountSwitcher 的 Windows 本机打包入口，用于生成本工具的 EXE 与相应分发包。完整功能与系统限制见[工具说明](../README.md)。
+「ChatGPT（原CodeX）账户切换工具」的 Windows 打包入口。生成的程序为 `JobsCodexAccountSwitcher.exe`，需随 ZIP 内的依赖目录一同分发。完整功能与系统限制见[工具说明](../README.md)。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与依赖 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 

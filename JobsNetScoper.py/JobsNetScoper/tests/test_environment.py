@@ -4,6 +4,7 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -141,6 +142,64 @@ class EnvironmentAuditTests(unittest.TestCase):
         self.assertIn("proxy.example", cleaned)
         self.assertEqual(2, cleaned.count("\n"))
 
+    def test_uv_region_fails_closed_on_offline_or_conflicting_trace(self):
+        for body, expected in [(b"loc=CN\n", "CN"), (b"loc=CN\nloc=US", "unknown"), (b"loc=CNx", "unknown"),
+                               (b"loc=HK\n", "overseas"), (b"loc=TW\n", "overseas"), (b"loc=MO\n", "overseas")]:
+            with self.subTest(body=body), mock.patch.dict(os.environ, {"JOBS_DOWNLOAD_REGION": ""}), \
+                 mock.patch.object(environment.urllib.request, "urlopen", return_value=io.BytesIO(body)):
+                self.assertEqual(expected, environment._uv_region())
+        with mock.patch.dict(os.environ, {"JOBS_DOWNLOAD_REGION": ""}), \
+             mock.patch.object(environment.urllib.request, "urlopen", side_effect=TimeoutError):
+            self.assertEqual("unknown", environment._uv_region())
+
+    def test_uv_official_api_retries_exact_asset_after_sustained_slow_stream(self):
+        url = environment.UV_RELEASE_ROOT + "/0.13.10/uv-test.tar.gz"
+        package = b"synthetic package"
+        expected = hashlib.sha256(package).hexdigest()
+        meta = {"tag_name": "0.13.10", "assets": [{"browser_download_url": url, "state": "uploaded",
+                                                    "id": 123, "digest": "sha256:" + expected}]}
+        calls = []
+        def retrieve(source, timeout):
+            target = source if isinstance(source, str) else source.full_url
+            calls.append(target)
+            return io.BytesIO(json.dumps(meta).encode() if "/tags/" in target else package)
+        for region in ("US", "unknown"):
+            calls.clear()
+            with self.subTest(region=region), contextlib.redirect_stdout(io.StringIO()), \
+                 mock.patch.dict(os.environ, {"JOBS_DOWNLOAD_REGION": region}), \
+                 mock.patch.object(environment.urllib.request, "urlopen", side_effect=retrieve), \
+                 mock.patch.object(environment.time, "monotonic", side_effect=[0, 21, 22, 23]):
+                environment.save_report(self.log, uv_download={})
+                environment._uv_verified_archive(url, self.root / "uv-test.tar.gz", "0.13.10", expected, self.log)
+                self.assertEqual(3, len(calls))
+                self.assertTrue(calls[-1].endswith("/releases/assets/123"))
+                self.assertFalse(any(".cn/" in call for call in calls))
+
+    def test_uv_mainland_bad_mirror_falls_back_without_replacing_official_digest(self):
+        url = environment.UV_RELEASE_ROOT + "/0.13.10/uv-test.tar.gz"
+        package = b"synthetic package"
+        sample = io.BytesIO(b"\x1f\x8b" + bytes(65534))
+        sample.status = 206
+        sample.headers = {"Content-Range": "bytes 0-65535/1048576"}
+        destination = self.root / "uv-test.tar.gz"
+        with mock.patch.dict(os.environ, {"JOBS_DOWNLOAD_REGION": "CN"}), contextlib.redirect_stdout(io.StringIO()), \
+             mock.patch.object(environment.urllib.request, "urlopen",
+                               side_effect=[sample, io.BytesIO(b"invalid"), io.BytesIO(package)]) as opened:
+            environment.save_report(self.log, uv_download={})
+            environment._uv_verified_archive(url, destination, "0.13.10", hashlib.sha256(package).hexdigest(), self.log)
+            self.assertEqual(package, destination.read_bytes())
+            self.assertIn("sdu.edu.cn/", opened.call_args_list[0].args[0].full_url)
+            self.assertEqual(url, opened.call_args_list[-1].args[0])
+
+    def test_uv_retry_cancellation_does_not_trigger_mirror(self):
+        url = environment.UV_RELEASE_ROOT + "/0.13.10/uv-test.tar.gz"
+        with mock.patch.dict(os.environ, {"JOBS_DOWNLOAD_REGION": "unknown"}), contextlib.redirect_stdout(io.StringIO()), \
+             mock.patch.object(environment.urllib.request, "urlopen", side_effect=TimeoutError) as opened, \
+             mock.patch.object(environment.time, "sleep", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            environment._uv_verified_archive(url, self.root / "uv-test.tar.gz", "0.13.10", "0" * 64, self.log)
+        self.assertFalse(any(".cn/" in call.args[0] for call in opened.call_args_list))
+
+    @mock.patch.dict(os.environ, {"JOBS_DOWNLOAD_REGION": "US"})
     def test_native_uv_checks_sha_and_extracts_only_the_expected_binary(self):
         archive = io.BytesIO()
         binary = b"synthetic uv binary for a no-execution test"

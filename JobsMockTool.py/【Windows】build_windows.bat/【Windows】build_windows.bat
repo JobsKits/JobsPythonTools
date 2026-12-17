@@ -37,7 +37,7 @@ if errorlevel 1 (
 "%VENV_PYTHON%" -c "import PySide6.QtWidgets, PySide6.QtWebEngineWidgets, PyInstaller" >nul 2>nul
 if errorlevel 1 (
   call :confirm_required_install "Missing project dependencies" || goto :error
-  "%VENV_PYTHON%" -m pip install -r requirements.txt || goto :error
+  "%VENV_PYTHON%" -I -B "%~dp0jobs_pip.py\jobs_pip.py" --confirmed -r requirements.txt || goto :error
   "%VENV_PYTHON%" -c "import PySide6.QtWidgets, PySide6.QtWebEngineWidgets, PyInstaller" || goto :error
 )
 

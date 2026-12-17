@@ -666,6 +666,7 @@ import errno
 import json
 import os
 from pathlib import Path
+import runpy
 import select
 import shlex
 import shutil
@@ -674,6 +675,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 
 try:
@@ -681,22 +683,10 @@ try:
 except ImportError:
     pty = None
 
-ENTRY = Path(__file__).resolve().parents[3] / '【MacOS】📦生成dmg.command/【MacOS】📦生成dmg.command'
-BLOCK_MARKERS = (
-    ('# >>> Jobs Homebrew install choice >>>', '# <<< Jobs Homebrew install choice <<<'),
-    ('# >>> Jobs embedded Python runtime >>>', '# <<< Jobs embedded Python runtime <<<'),
-)
-
-
-def embedded_environment_source():
-    """从真实交付脚本抽取内嵌函数，不读取任何仓外环境模块。"""
-    source = ENTRY.read_text(encoding='utf-8')
-    blocks = []
-    for start, end in BLOCK_MARKERS:
-        first = source.index(start)
-        last = source.index(end, first) + len(end)
-        blocks.append(source[first:last])
-    return '\n'.join(blocks) + '\n'
+_fixture_file = Path(__file__).resolve().parents[1] / 'test_embedded_homebrew.py' / 'test_embedded_homebrew.py'
+_brew_fixture = SimpleNamespace(**runpy.run_path(str(_fixture_file)))
+ENTRY = _brew_fixture.ENTRY
+embedded_environment_source = _brew_fixture.embedded_environment_source
 
 ZSH = shutil.which('zsh')
 
@@ -721,6 +711,9 @@ class PythonRuntimeTests(unittest.TestCase):
             directory.mkdir(parents=True, exist_ok=True)
         self.opt.symlink_to(self.formula, target_is_directory=True)
         self.log.touch()
+        self.write_executable(self.mockbin / 'curl', _brew_fixture.REGIONAL_CURL + 'exit 97\n')
+        for name in ('git', 'sudo'):
+            self.write_executable(self.mockbin / name, '#!/bin/zsh -f\nexit 96\n')
         self.set_state()
         self.write_executable(self.template, '#!' + sys.executable + '\n' + r'''
 import builtins, json, os, pathlib, shutil, sys
@@ -788,6 +781,11 @@ elif args and args[0] in ('list', 'info'):
         raise SystemExit(1)
     print('python@3.13 ' + state['version'])
 elif args and args[0] == 'update':
+    if 'MOCK_ROUTE_LOG' in os.environ:
+        curlrc = pathlib.Path(os.environ['HOMEBREW_CURLRC'])
+        assert curlrc.parent == pathlib.Path(os.environ['MOCK_ROOT'])
+        assert '--speed-limit 32768' in curlrc.read_text()
+        pathlib.Path(os.environ['MOCK_ROUTE_LOG']).write_text(os.environ.get('HOMEBREW_API_DOMAIN', 'official'))
     raise SystemExit(int(os.environ.get('MOCK_UPDATE_FAIL', '0')))
 elif args and args[0] in ('install', 'upgrade', 'reinstall'):
     if os.environ.get('MOCK_MUTATION_FAIL') == '1':
@@ -816,7 +814,7 @@ else:
         self.env = {
             'HOME': str(self.home), 'SHELL': ZSH, 'TERM': 'xterm-256color',
             'PATH': f'{self.mockbin}:/usr/bin:/bin:/usr/sbin:/sbin',
-            'TMPDIR': str(self.root) + '/', 'NO_COLOR': '1',
+            'TMPDIR': str(self.root) + '/', 'NO_COLOR': '1', 'MOCK_ROOT': str(self.root),
             'MOCK_LOG': str(self.log), 'MOCK_STATE': str(self.state),
             'MOCK_TEMPLATE': str(self.template), 'MOCK_FORMULA': str(self.formula),
             'MOCK_BREW_ROOT': str(self.brew_root), 'MOCK_BREW_BIN': str(self.brew_bin),
@@ -956,7 +954,8 @@ _jobs_python_require_clt_for_install() {
         clone = self.root / '全新电脑 中文 🫡 独立拷贝'
         clone.mkdir()
         entry = clone / ENTRY.name
-        source = ENTRY.read_text(encoding='utf-8').rsplit('main "$@"', 1)[0]
+        source, invocation, trailer = _brew_fixture.isolated_entry_source().rpartition('\nmain "$@"')
+        self.assertTrue(invocation and not trailer.strip(), '打包脚本入口已变更，拒绝执行未隔离的业务')
         source_line = '\nsource ' + shlex.quote(str(self.core)) + '\n'
         boundaries = self.prefix.split(source_line, 1)[1]
         entry.write_text(source + '\n' + boundaries + '\n' + action + '\n', encoding='utf-8')
@@ -1036,6 +1035,38 @@ _jobs_python_require_clt_for_install() {
         code, output = self.run_tty(self.confirmed(self.ensure()))
         self.assertEqual(code, 0, output)
         self.assertEqual(self.calls().count('brew:update'), 1)
+        self.assertEqual(self.mutations(), ['brew:update'])
+
+    def test_region_routes_only_apply_during_update(self):
+        for region, speed, source, hosts in (
+            ('CN', '262144', 'https://mirrors.tuna.tsinghua.edu.cn', ('mirrors.',)),
+            ('US', '262144', 'official', ('formulae.brew.sh',)),
+            ('US', '1024', 'official', ('formulae.brew.sh',)),
+            ('HK', '1024', 'official', ('formulae.brew.sh',)),
+            ('XX', '262144', 'official', ('formulae.brew.sh',)),
+            ('T1', '786432', 'official', ('formulae.brew.sh',)),
+        ):
+            with self.subTest(region=region, speed=speed):
+                self.log.write_text('')
+                route_log = self.root / 'route.log'
+                code, output = self.run_tty(
+                    self.confirmed('[[ -z "${HOMEBREW_CURLRC+x}${HOMEBREW_API_DOMAIN+x}" ]]'),
+                    env={'MOCK_LOCATION': region, 'MOCK_DIRECT_SPEED': speed, 'MOCK_ROUTE_LOG': str(route_log)})
+                self.assertEqual(code, 0, output)
+                self.assertIn('Homebrew update → ' + source, output)
+                expected = source if source == 'official' else source + '/homebrew-bottles/api'
+                self.assertEqual(route_log.read_text(), expected)
+                self.assertEqual(self.calls().count('curl:trace'), 1)
+                probes = '\n'.join(line for line in self.calls() if line.startswith('curl:probe:'))
+                for host in ('mirrors.', 'formulae.brew.sh'):
+                    self.assertEqual(host in probes, host in hosts, probes)
+                self.assertEqual(self.mutations(), ['brew:update'])
+                self.assertEqual(list(self.root.glob('jobs-brew-*')), [])
+
+    def test_pinned_source_skips_region_and_sampling(self):
+        code, output = self.run_tty(self.confirmed(), env={'HOMEBREW_API_DOMAIN': ''})
+        self.assertEqual(code, 0, output)
+        self.assertFalse(any(line.startswith('curl:') for line in self.calls()))
         self.assertEqual(self.mutations(), ['brew:update'])
 
     def test_update_failure_stops_before_runtime_mutation(self):

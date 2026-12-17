@@ -18,9 +18,13 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-本工具的实际构建入口，负责依赖检查、固定输出清理、本机打包、验证与产物入口。
+「ChatGPT（原CodeX）账户切换工具」的构建入口，负责依赖检查、固定输出清理、本机打包、验证与产物入口。MacOS 打包时将显示名写入 `CFBundleName` 和 `CFBundleDisplayName`，生成后校验两项名称及原有 Bundle ID。双端产物文件名沿用 `JobsCodexAccountSwitcher`。
+
+两个平台均将[语言菜单国旗与许可](../../src/jobs_codex_account_switcher/flags/)打入程序包，运行时从包内读取。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与调用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+仅在需要补齐依赖时选择下载源。已有源、代理或离线配置由 `pip` 处理。自动选源时，仅中国大陆出口优先测速清华镜像，慢速或失败时再测 [**PyPI**](https://pypi.org/)。境外和地区未知时只测官方源。
 
 从本 README 所在目录执行：
 

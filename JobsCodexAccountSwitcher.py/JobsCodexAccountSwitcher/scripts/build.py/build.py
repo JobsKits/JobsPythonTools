@@ -1,4 +1,4 @@
-"""Jobs Codex Account Switcher：本机生成 APP/DMG 或 EXE/ZIP。Created by Jobs.
+"""ChatGPT（原CodeX）账户切换工具。本机生成 APP/DMG 或 EXE/ZIP。Created by Jobs.
 
 运行先显示范围并等待回车；依赖缺失再次确认安装。只清理本工具固定 dist，
 拒绝符号链接输出目录；成功后更新入口、打开产物位置并启动本次应用。
@@ -803,6 +803,7 @@ import zipfile
 ROOT = Path(__file__).absolute().parents[2]
 OUTER = ROOT.parent
 NAME = 'JobsCodexAccountSwitcher'
+DISPLAY_NAME = 'ChatGPT（原CodeX）账户切换工具'
 LOG_FILE = Path(tempfile.gettempdir()) / (NAME + '-build.log')
 REQUIREMENTS = {
     'PySide6': ('PySide6>=6.8,<7', (6, 8), (7,)),
@@ -834,7 +835,7 @@ def confirm(message):
 
 def show_intro():
     """内层直接运行同样展示清理边界和依赖安装规则。"""
-    jobs_prompt_print('Jobs Codex Account Switcher · 双端本机打包\n'
+    jobs_prompt_print(f'{DISPLAY_NAME} · 双端本机打包\n'
           '1、Mac 生成账户切换器独立 APP/DMG，Windows 生成 EXE 目录及 ZIP；不交叉编译。\n'
           '2、将删除当前工具外层 dist 的全部旧产物；不清理源码及其它应用。\n'
           '3、健康依赖直接复用；缺失时回车安装，任意非空输入（含空格）取消。\n'
@@ -919,6 +920,74 @@ print(json.dumps(missing))
     return json.loads(result.stdout)
 
 
+def jobs_package_source(official, mirror, sample, marker):
+    """仅读取出口地区，测公共索引后再安装一次，保持原有版本锁和校验。"""
+    import time
+
+    def fetch(url, limit):
+        try:
+            response = subprocess.run(
+                ["curl", "-q", "-fsSL", "--proto", "=https", "--proto-redir", "=https",
+                 "--connect-timeout", "2", "--max-time", "4", "--max-filesize", str(limit), url],
+                capture_output=True, timeout=6,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return b""
+        if response.returncode in (130, -2):
+            raise KeyboardInterrupt
+        return response.stdout if not response.returncode else b""
+
+    region = os.getenv("JOBS_DOWNLOAD_REGION", "").upper()
+    if not region:
+        trace = fetch("https://www.cloudflare.com/cdn-cgi/trace", 4096)
+        codes = [row[4:] for row in trace.splitlines() if row.startswith(b"loc=")]
+        region = codes[0].decode("ascii", "replace") if len(codes) == 1 else ""
+    if region != "OVERSEAS" and (len(region) != 2 or not region.isascii() or not region.isalpha() or region in ("XX", "T1")):
+        region = "unknown"
+    best, fastest = "", 0
+    for origin in ((mirror, official) if region == "CN" else (official,)):
+        start = time.monotonic()
+        payload = fetch(origin + sample, 1048576)
+        elapsed = max(time.monotonic() - start, 0.001)
+        if marker not in payload:
+            continue
+        speed = len(payload) / elapsed
+        if speed > fastest:
+            best, fastest = origin, speed
+        if speed >= 32768 or (len(payload) < 16384 and elapsed < 1):
+            break
+    display_source = best or "未取得有效样本，沿用原配置"
+    if (best.startswith(("https://", "http://")) and sys.stderr and sys.stderr.isatty()
+            and "NO_COLOR" not in os.environ and os.getenv("TERM") not in (None, "", "dumb")
+            and os.getenv("PLAIN_OUTPUT") != "1" and os.getenv("IS_SOURCETREE_RUNTIME") != "1"
+            and not any(key.upper().startswith(("SOURCETREE", "SOURCE_TREE")) for key in os.environ)):
+        display_source = f"\033[34;4m{best}\033[0m"
+    print(f"下载出口 {region} · {display_source}", file=sys.stderr)
+    return best
+
+
+def jobs_pip_args(python):
+    if any(key in os.environ for key in (
+        "PIP_CONFIG_FILE", "PIP_INDEX_URL", "PIP_EXTRA_INDEX_URL", "PIP_FIND_LINKS", "PIP_NO_INDEX",
+        "PIP_PROXY", "PIP_TRUSTED_HOST", "UV_INDEX", "UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_OFFLINE",
+    )):
+        return []
+    try:
+        config = subprocess.run([str(python), "-I", "-B", "-m", "pip", "config", "list"],
+                                capture_output=True, timeout=8)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    if config.returncode in (130, -2):
+        raise KeyboardInterrupt
+    if config.returncode or any(key in config.stdout.lower() for key in (
+        b"index-url", b"no-index", b"find-links", b"trusted-host", b"proxy",
+    )):
+        return []
+    index = jobs_package_source("https://pypi.org/simple", "https://pypi.tuna.tsinghua.edu.cn/simple",
+                                "/pip/", b".whl")
+    return ["--index-url", index + "/"] if index else []
+
+
 def bootstrap():
     """依赖链：Python → 本工具 venv → pip → Qt/账户加密依赖/PyInstaller；只修复缺失层。"""
     current = Path(sys.executable)
@@ -950,7 +1019,7 @@ def bootstrap():
     run([python, '-m', 'pip', '--version'])
     missing = missing_requirements(python)
     if missing:
-        run([python, '-m', 'pip', 'install', '--disable-pip-version-check', *missing])
+        run([python, '-m', 'pip', 'install', *jobs_pip_args(python), '--disable-pip-version-check', *missing])
     remaining = missing_requirements(python)
     if remaining:
         raise RuntimeError('安装后依赖仍不可用，已停止：' + '、'.join(remaining))
@@ -973,9 +1042,11 @@ def write_spec(work, version):
     icon = OUTER / 'icon.png'
     if not icon.is_file():
         raise RuntimeError(f'缺少本地应用资源：{icon}')
-    text = f'''# Generated locally by Jobs Codex Account Switcher build.py.
+    flags = ROOT / 'src/jobs_codex_account_switcher/flags'
+    resources = [(str(icon), 'assets'), (str(flags), 'jobs_codex_account_switcher/flags')]
+    text = f'''# Generated locally by {NAME} build.py.
 a = Analysis([{str(ROOT / 'scripts/launch.py/launch.py')!r}], pathex=[{str(ROOT / 'src')!r}],
-             binaries=[], datas=[({str(icon)!r}, 'assets')],
+             binaries=[], datas={resources!r},
              hiddenimports=['PySide6.QtNetwork'], hookspath=[], hooksconfig={{}},
              runtime_hooks=[], excludes=[], noarchive=False)
 pyz = PYZ(a.pure)
@@ -989,7 +1060,7 @@ coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name={NAME!r})
         text += f'''app = BUNDLE(coll, name={NAME + '.app'!r}, icon=None,
              bundle_identifier='com.jobs.codexaccountswitcher',
              info_plist={{'LSUIElement': False, 'NSHighResolutionCapable': True,
-                         'CFBundleDisplayName': 'Jobs Codex Account Switcher',
+                         'CFBundleName': {DISPLAY_NAME!r}, 'CFBundleDisplayName': {DISPLAY_NAME!r},
                          'CFBundleShortVersionString': {version!r}, 'CFBundleVersion': {version!r}}})
 '''
     spec.write_text(text, encoding='utf-8')
@@ -1005,6 +1076,8 @@ def validate_application(output):
             info = plistlib.load(stream)
         if info.get('LSUIElement') is not False or info.get('CFBundleIdentifier') != 'com.jobs.codexaccountswitcher':
             raise RuntimeError('APP 应用配置或 Bundle ID 校验失败。')
+        if any(info.get(key) != DISPLAY_NAME for key in ('CFBundleName', 'CFBundleDisplayName')):
+            raise RuntimeError('APP 显示名称校验失败。')
         if not os.access(executable, os.X_OK):
             raise RuntimeError(f'APP 主程序不可执行：{executable}')
     else:

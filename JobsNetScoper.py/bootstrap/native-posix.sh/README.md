@@ -12,7 +12,9 @@ macOS / Linux 入口共用的原生环境函数库。由入口以完整工程相
 
 ## 下载与检查
 
-发布目录：[Astral 官方稳定版](https://github.com/astral-sh/uv/releases/latest) 。资产为 `uv-<平台>.tar.gz` 与同名 `.sha256`。支持 macOS Intel / Apple Silicon，Linux x86_64 / aarch64（GNU 或 MUSL）。curl 保持 HTTPS / TLS 证书验证；先验证发布资产 SHA-256，再用 tar 只读取已知的 `uv-<平台>/uv` 成员。不会执行在线 Shell 安装脚本，不会解压其他路径。SHA 文件和压缩包来自同一次解析出的正式 HTTPS 发布，属于内容完整性验证，不冒充独立签名认证。
+发布目录：[Astral 官方稳定版](https://github.com/astral-sh/uv/releases/latest) 。资产为 `uv-<平台>.tar.gz` 与同名 `.sha256`。支持 macOS Intel / Apple Silicon，Linux x86_64 / aarch64（GNU 或 MUSL）。curl 保持 HTTPS / TLS 证书验证；先验证发布资产 SHA-256，再用 tar 只读取已知的 `uv-<平台>/uv` 成员。不会执行在线 Shell 安装脚本，不会解压其他路径。SHA 文件只从官方取得，压缩包须匹配同一次解析的正式发布，属于内容完整性验证，不冒充独立签名认证。
+
+macOS 和 Linux 入口仅在需要下载 uv 归档时识别公网出口。明确为中国大陆且没有自定义 curl 配置时，先验证山东大学镜像的同版本、同架构样本，失败则回到官方。境外、地区未知以及断网重试均只用官方发布源。持续 20 秒低于 64 KiB/s 时切换线路，官方直连失败后尝试 HTTP/1.1。暂时性网络错误会退避重试，可按 `Ctrl+C` 取消。
 
 uv 调用使用 `python install 3.13 --no-bin --install-dir <应用缓存>/Python --no-config`，随后 `python find --managed-python --no-python-downloads` 并执行版本复检。没有修改 PATH、Shell rc、系统 Python 或全局命令，没有 sudo 或 Homebrew 安装。系统工具或桌面库缺失时给出实际缺项。
 

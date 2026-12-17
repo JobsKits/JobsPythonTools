@@ -1023,8 +1023,18 @@ class BuildSafetyTests(unittest.TestCase):
                         and node.func.id == 'Analysis')
         self.assertEqual(ast.literal_eval(analysis.args[0]), [str(self.root / 'scripts/launch.py/launch.py')])
         datas = next(keyword.value for keyword in analysis.keywords if keyword.arg == 'datas')
-        self.assertEqual(ast.literal_eval(datas), [(str(icon), 'assets')])
-        self.assertIn(build.NAME + '.app', text)
+        flags = self.root / 'src/jobs_codex_account_switcher/flags'
+        self.assertEqual(ast.literal_eval(datas), [
+            (str(icon), 'assets'), (str(flags), 'jobs_codex_account_switcher/flags')
+        ])
+        bundle = next(node for node in ast.walk(tree)
+                      if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                      and node.func.id == 'BUNDLE')
+        options = {item.arg: ast.literal_eval(item.value) for item in bundle.keywords}
+        self.assertEqual(options['name'], 'JobsCodexAccountSwitcher.app')
+        self.assertEqual(options['bundle_identifier'], 'com.jobs.codexaccountswitcher')
+        for key in ('CFBundleName', 'CFBundleDisplayName'):
+            self.assertEqual(options['info_plist'][key], 'ChatGPT（原CodeX）账户切换工具')
         self.assertNotIn('create_token_launcher', text)
 
 

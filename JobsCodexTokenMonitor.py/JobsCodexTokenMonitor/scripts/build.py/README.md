@@ -22,6 +22,8 @@
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与调用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
+仅在需要补齐依赖时选择下载源。已有源、代理或离线配置由 `pip` 处理。自动选源时，仅中国大陆出口优先测速清华镜像，慢速或失败时再测 [**PyPI**](https://pypi.org/)。境外和地区未知时只测官方源。
+
 从本 README 所在目录执行：
 
 ```shell

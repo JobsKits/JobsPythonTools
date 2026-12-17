@@ -114,7 +114,7 @@ if "%ERRORLEVEL%"=="0" (
 )
 call :confirm_required_install "Missing runtime dependencies" || exit /b 1
 call :log "运行依赖缺失，开始安装 requirements.txt。"
-"%PYTHON_BIN%" -m pip install -r "%REQUIREMENTS_FILE%" >> "%LOG_FILE%" 2>&1 || exit /b 1
+"%PYTHON_BIN%" -I -B "%~dp0jobs_pip.py\jobs_pip.py" --confirmed -r "%REQUIREMENTS_FILE%" >> "%LOG_FILE%" 2>&1 || exit /b 1
 call :runtime_dependencies_ready
 if not "%ERRORLEVEL%"=="0" (
     call :log "错误：依赖安装后仍不完整，请查看日志：%LOG_FILE%"
@@ -138,7 +138,7 @@ if "%ERRORLEVEL%"=="0" (
 )
 call :confirm_required_install "Missing build dependencies" || exit /b 1
 call :log "打包依赖缺失，开始安装 requirements-build.txt。"
-"%PYTHON_BIN%" -m pip install -r "%BUILD_REQUIREMENTS_FILE%" >> "%LOG_FILE%" 2>&1 || exit /b 1
+"%PYTHON_BIN%" -I -B "%~dp0jobs_pip.py\jobs_pip.py" --confirmed -r "%BUILD_REQUIREMENTS_FILE%" >> "%LOG_FILE%" 2>&1 || exit /b 1
 call :build_dependencies_ready || exit /b 1
 exit /b 0
 

@@ -64,7 +64,7 @@ rem 安装或更新构建环境中的 PySide6 与 PyInstaller。
 "%BUILD_VENV%\Scripts\python.exe" -c "import PySide6.QtWidgets, PyInstaller" >nul 2>nul
 if errorlevel 1 (
   call :confirm_required_install "Missing build dependencies" || exit /b 1
-  "%BUILD_VENV%\Scripts\python.exe" -m pip install PySide6 pyinstaller || goto :build_failed
+  "%BUILD_VENV%\Scripts\python.exe" -I -B "%~dp0jobs_pip.py\jobs_pip.py" --confirmed PySide6 pyinstaller || goto :build_failed
   "%BUILD_VENV%\Scripts\python.exe" -c "import PySide6.QtWidgets, PyInstaller" || goto :build_failed
 )
 

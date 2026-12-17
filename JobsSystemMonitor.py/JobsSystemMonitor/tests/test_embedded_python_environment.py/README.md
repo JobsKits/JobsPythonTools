@@ -22,6 +22,8 @@
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与调用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
+使用本地传输样本核对大陆优先选择镜像，境外低速和地区未知时只探测官方 API。显式空源也不触发自动选择。
+
 从本 README 所在目录执行：
 
 ```shell

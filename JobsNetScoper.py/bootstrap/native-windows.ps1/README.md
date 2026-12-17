@@ -12,7 +12,12 @@ Windows BAT 入口共用的 PowerShell 5.1+ 原生环境引导。脚本与本 RE
 
 明确显示安装对象、来源和 `%LOCALAPPDATA%/JobsNetScoper` 目录，只有交互终端直接回车才安装；任意非空字符、空格、EOF、重定向输入均取消。确认覆盖 uv、兼容 Python 和本次所需 Python 依赖。
 
-发布目录：[Astral 官方稳定版](https://github.com/astral-sh/uv/releases/latest) 。支持 Windows x64 / ARM64；使用原生 `Invoke-WebRequest` 下载对应 ZIP 与 `.sha256`，`Get-FileHash` 校验后只复制已知 `uv.exe` 成员。没有 `Invoke-Expression`、在线脚本执行或任意路径解包。TLS 证书检查保留；失败显示原始 HTTP/SSL 原因及日志。
+发布记录及 `.sha256` 只从 [Astral 官方稳定版](https://github.com/astral-sh/uv/releases/latest) 获取。支持 Windows x64 和 ARM64。只有已授权且没有健康的本地 uv 时才下载。
+
+- 取得官方 SHA-256 后，系统 `curl.exe` 通过 [Cloudflare](https://www.cloudflare.com/cdn-cgi/trace) 查询出口，只读取地区码。进程内可用 `JOBS_DOWNLOAD_REGION=CN` 指定大陆，设置为其它非空值时仅用官方源。
+- 中国大陆先尝试[山东大学镜像](https://mirrors.sdu.edu.cn/github-release/astral-sh_uv/)的同版本、同架构 ZIP。镜像不可用或摘要不符时切回官方源。境外、港澳台、地区未知或查询失败时不探测大陆镜像。
+- 连续 20 秒低于 64 KiB/s 或传输中断时切换线路。官方源网络故障时用 HTTP/1.1 再试一次。缺少系统 curl 时沿用限时的 `Invoke-WebRequest`，只访问官方源。
+- 所有来源均保留 HTTPS 证书检查。以 `Get-FileHash` 核对官方摘要后才解包，只提取唯一已知的 `uv.exe`。官方摘要无效或官方 ZIP 校验失败即终止，不执行下载内容。
 
 uv 保存于 `uv/<实际版本>/uv.exe`；独立 Python 3.13 保存于 `Python/`。安装显式使用 `--no-bin --no-registry --no-config`，不会创建全局 Python 命令、注册 Python、修改 PATH/Profile、自动提权或安装 Npcap。日志保存在应用缓存 `Logs/native-bootstrap-*.log`。SHA 校验用于同一次解析出的正式 HTTPS 发布资产完整性检查，不声称已验证独立签名。
 

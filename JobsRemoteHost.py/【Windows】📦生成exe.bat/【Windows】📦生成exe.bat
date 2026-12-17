@@ -76,7 +76,7 @@ if not exist "%PYTHON_BIN%" (
 "%PYTHON_BIN%" -c "import mss, PIL, pynput, pystray, PyInstaller" >nul 2>nul
 if errorlevel 1 (
   call :confirm_required_install "Missing project dependencies" || exit /b 1
-  "%PIP_BIN%" install -r "%PROJECT_DIR%\requirements-build.txt" || exit /b 1
+  "%PYTHON_BIN%" -I -B "%~dp0jobs_pip.py\jobs_pip.py" --confirmed -r "%PROJECT_DIR%\requirements-build.txt" || exit /b 1
   "%PYTHON_BIN%" -c "import mss, PIL, pynput, pystray, PyInstaller" || exit /b 1
 )
 exit /b 0

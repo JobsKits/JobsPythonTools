@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import deque
 from datetime import datetime, timezone
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ import platform
 import queue
 import re
 import signal
+import ssl
 import subprocess
 import sys
 import tarfile
@@ -23,6 +25,7 @@ import tempfile
 import threading
 import time
 from typing import Any
+import urllib.error
 import urllib.request
 import uuid
 import weakref
@@ -458,6 +461,113 @@ def resolve_uv_release(log) -> str:
         raise EnvironmentFailure("uv 官方版本解析", str(exc)) from exc
 
 
+def _uv_region() -> str:
+    """Only an unambiguous mainland exit may enable an automatic mirror."""
+    region = os.getenv("JOBS_DOWNLOAD_REGION", "").upper()
+    if not region:
+        try:
+            with urllib.request.urlopen("https://www.cloudflare.com/cdn-cgi/trace", timeout=3) as response:
+                trace = response.read(4097)
+            codes = [line[4:] for line in trace.splitlines() if line.startswith(b"loc=")]
+            if len(trace) <= 4096 and len(codes) == 1:
+                region = codes[0].decode("ascii")
+        except (OSError, UnicodeError, http.client.HTTPException):
+            return "unknown"
+    if region == "CN":
+        return region
+    return "overseas" if re.fullmatch("[A-Z]{2}|OVERSEAS", region) and region != "XX" else "unknown"
+
+
+def _uv_github_asset(url: str, version: str, checksum: str) -> urllib.request.Request:
+    """An alternate official endpoint must describe the exact same release asset."""
+    release = UV_RELEASE_API.removesuffix("/latest") + "/tags/" + version
+    with urllib.request.urlopen(release, timeout=8) as response:
+        raw = response.read(1048577)
+    if len(raw) > 1048576:
+        raise ValueError("uv 发布记录超出上限")
+    metadata = json.loads(raw)
+    matches = [asset for asset in metadata["assets"] if asset.get("browser_download_url") == url
+               and asset.get("state") == "uploaded" and asset.get("digest") in (None, "sha256:" + checksum)]
+    if (metadata.get("tag_name") != version or len(matches) != 1
+            or type(matches[0].get("id")) is not int or matches[0]["id"] <= 0):
+        raise ValueError("uv 官方备用线路缺少同版本归档")
+    asset_url = UV_RELEASE_API.removesuffix("/latest") + "/assets/" + str(matches[0]["id"])
+    return urllib.request.Request(asset_url, headers={"Accept": "application/octet-stream"})
+
+
+def _uv_mirror_probe(url: str, log) -> None:
+    start = time.monotonic()
+    request = urllib.request.Request(url, headers={"Range": "bytes=0-65535", "Accept-Encoding": "identity"})
+    with urllib.request.urlopen(request, timeout=5) as response:
+        content_range = re.fullmatch(r"bytes 0-65535/(\d+)", response.headers.get("Content-Range", ""))
+        if response.status != 206 or not content_range or int(content_range[1]) <= 65536:
+            raise ValueError("uv 镜像没有返回精确范围")
+        sample = response.read(65537)
+    elapsed = max(0.001, time.monotonic() - start)
+    signature = b"PK\x03\x04" if url.endswith(".zip") else b"\x1f\x8b"
+    if len(sample) != 65536 or not sample.startswith(signature) or elapsed > 8:
+        raise ValueError("uv 镜像样本无效或超时")
+    write_log(log, f"uv 镜像样本 64 KiB，{64 / elapsed:.1f} KiB/s")
+
+
+def _uv_transfer(source, archive: Path, expected: str, log) -> None:
+    """Measure the active stream in sustained windows, independently of cached files."""
+    digest, total, last, measured = hashlib.sha256(), 0, 0, 0
+    start = window = time.monotonic()
+    with urllib.request.urlopen(source, timeout=20) as response, archive.open("wb") as stream:
+        while True:
+            chunk = response.read1(65536)
+            if not chunk:
+                break
+            total += len(chunk)
+            now = time.monotonic()
+            if total > 128 * 1024 * 1024 or now - start > 600:
+                raise ValueError("uv 下载超出 128 MiB / 600 秒上限")
+            if now - window >= 20:
+                if (total - measured) / (now - window) < 65536:
+                    raise TimeoutError("uv 连续 20 秒低于 64 KiB/s")
+                window, measured = now, total
+            stream.write(chunk)
+            digest.update(chunk)
+            if total - last >= 4 * 1024 * 1024:
+                write_log(log, f"uv 已下载 {total / 1024 / 1024:.1f} MiB")
+                last = total
+    if digest.hexdigest() != expected:
+        raise ValueError("uv SHA-256 不一致，未执行下载内容")
+
+
+def _uv_verified_archive(url: str, archive: Path, version: str, expected: str, log) -> None:
+    delay = 2
+    while True:
+        region = _uv_region()
+        routes = ("mirror", "official", "api") if region == "CN" else ("official", "api")
+        for route in routes:
+            try:
+                source = url
+                if route == "mirror":
+                    source = f"https://mirrors.sdu.edu.cn/github-release/astral-sh_uv/{version}/{archive.name}"
+                    _uv_mirror_probe(source, log)
+                elif route == "api":
+                    source = _uv_github_asset(url, version, expected)
+                endpoint = source if isinstance(source, str) else source.full_url
+                write_log(log, f"uv · {region} · {endpoint}")
+                _uv_transfer(source, archive, expected, log)
+                report = report_data(log)["uv_download"]
+                save_report(log, uv_download={**report, "region": region, "selected_url": endpoint})
+                return
+            except (TimeoutError, ConnectionError, urllib.error.URLError, http.client.HTTPException, ValueError) as exc:
+                write_log(log, f"uv 线路 {route} 失败，{type(exc).__name__}")
+                if route == "mirror":
+                    continue
+                if isinstance(exc, ValueError) or isinstance(getattr(exc, "reason", None), ssl.SSLCertVerificationError):
+                    raise
+                if isinstance(exc, urllib.error.HTTPError) and exc.code < 500 and exc.code not in (408, 429):
+                    raise
+        write_log(log, f"uv 暂时无法下载，{delay} 秒后重测，Ctrl+C 取消。")
+        time.sleep(delay)
+        delay = min(delay * 2, 16)
+
+
 def download_native_uv(cache: Path, host: dict, log, version: str | None = None) -> Path:
     """Bootstrap from a verified official release when pip/venv are unavailable."""
     architectures = {"arm64": "aarch64", "x86_64": "x86_64"}
@@ -487,22 +597,7 @@ def download_native_uv(cache: Path, host: dict, log, version: str | None = None)
         expected = checksum_text.split()[0].lower()
         with tempfile.TemporaryDirectory(prefix="download-", dir=destination) as temporary:
             archive = Path(temporary) / filename
-            digest, total, last, deadline = hashlib.sha256(), 0, 0, time.monotonic() + 600
-            with urllib.request.urlopen(url, timeout=30) as response, archive.open("wb") as stream:
-                while True:
-                    chunk = response.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    total += len(chunk)
-                    if total > 128 * 1024 * 1024 or time.monotonic() > deadline:
-                        raise ValueError("uv 下载超出 128 MiB / 600 秒上限")
-                    stream.write(chunk)
-                    digest.update(chunk)
-                    if total - last >= 4 * 1024 * 1024:
-                        write_log(log, f"uv 已下载 {total / 1024 / 1024:.1f} MiB")
-                        last = total
-            if digest.hexdigest() != expected:
-                raise ValueError("uv SHA-256 不一致，未执行下载内容")
+            _uv_verified_archive(url, archive, version, expected, log)
             executable = destination / ("uv.exe" if host["platform"] == "win32" else "uv")
             if extension == ".zip":
                 with zipfile.ZipFile(archive) as bundle:

@@ -1,5 +1,7 @@
 # `JobsPythonTools.py`
 
+![Language Python](https://img.shields.io/badge/language-Python-0f766e) ![Collection Desktop Tools](https://img.shields.io/badge/collection-Desktop%20Tools-0369a1)
+
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
@@ -32,7 +34,7 @@
 
 **最低支持系统：** [**Windows**](https://www.microsoft.com/windows) **10 64 位（x64）**。这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
 
-`JobsPythonTools.py` 是 Jobs 本地 [**Python**](https://www.python.org) 桌面工具集合，覆盖文件共享、Mock API、IPA 静态分析、按 App 流量监控、整机监控、浏览器远程协助、Codex 账户切换及 Token 用量监控。各工具的当前能力和详细操作入口见下方总览。
+`JobsPythonTools.py` 是 Jobs 本地 [**Python**](https://www.python.org) 桌面工具集合，覆盖文件共享、Mock API、IPA 静态分析、按 App 流量监控、整机监控、浏览器远程协助、[**ChatGPT**](https://chatgpt.com/) 账户切换及 Token 用量监控。各工具的当前能力和详细操作入口见下方总览。
 
 **系统兼容范围：** 当前 EXE 以 [**Windows**](https://www.microsoft.com/windows) 10 / 11 x64 为主要构建与测试目标；Windows 打包入口不代表 XP、Vista、7、8、8.1 或所有 CPU 架构通用。多数工具使用 [**Qt 6**](https://doc.qt.io/qt-6/)，`JobsRemoteHost` 的 [**Tkinter**](https://docs.python.org/3.11/library/tkinter.html) 路线另有依赖边界，详见 [Windows 系统与架构矩阵](#windows-compatibility)。目前尚无覆盖各 Windows 版本与架构的完整实机验收结果。
 
@@ -52,7 +54,7 @@
 | `JobsAppTrafficMonitor` | [功能与操作](./JobsAppTrafficMonitor.py/README.md) | macOS 用 nettop、Windows 用 ETW 按 App / 进程统计速率与收发字节；Windows 采集需管理员权限。 | [macOS](./JobsAppTrafficMonitor.py/【MacOS】📦生成dmg.command/【MacOS】📦生成dmg.command) / [Windows](./JobsAppTrafficMonitor.py/【Windows】📦生成exe.bat/【Windows】📦生成exe.bat) 打包 |
 | `JobsSystemMonitor` | [功能与操作](./JobsSystemMonitor.py/README.md) | CPU / GPU / 内存 / 上下行速率、历史趋势、网卡选择、刷新间隔；macOS 菜单栏与 Windows 监控条 / 托盘。 | 双端打包入口，Windows 桌面行为需目标机验收 |
 | `JobsRemoteHost` | [功能与操作](./JobsRemoteHost.py/README.md) | 浏览器发起观看 / 控制申请，本机弹窗授权；局域网地址 / 临时公网链接、菜单栏 / 托盘驻留及停止服务。 | 双端打包、源码运行及协议自检入口见功能说明 |
-| `JobsCodexAccountSwitcher` | `./JobsCodexAccountSwitcher.py/` | 保存 Codex 文件登录态（口令保护可选）、退出后切换与重启；桌面兼容需核验。 | [说明](./JobsCodexAccountSwitcher.py/README.md)、双端打包入口 |
+| `JobsCodexAccountSwitcher` | `./JobsCodexAccountSwitcher.py/` | ChatGPT（原CodeX）账户切换工具。支持 Google 账户网页登录、保存本地登录态、切换并重启应用。标题问号提供使用说明，可选口令保护和液态玻璃主题。 | [说明](./JobsCodexAccountSwitcher.py/README.md)、双端打包入口 |
 | `JobsCodexTokenMonitor` | `./JobsCodexTokenMonitor.py/` | 独立显示 Codex 每轮输入 / 输出 Token；主面板常驻“窗口置顶”复选框，主题及会话联动统一从 `⋯ → 设置…` 进入。 | [说明](./JobsCodexTokenMonitor.py/README.md)、双端打包入口 |
 | `JobsSSHKeyMgr` | [功能与操作](./JobsSSHKeyMgr.py/README.md) | 可编辑邮箱、GitHub SSH 生成 / 复用与配置、agent、GitHub 登记和验证；十语言、三主题、主页面公钥复制面板、算法推荐、独立 SSH 重测及 Token 网页。 | 双端源码运行与打包入口，Windows 原生桌面验收待执行 |
 | `JobsHotspot` | [功能与操作](./JobsHotspot.py/README.md) | 有线／USB 网络转 Wi-Fi 热点，突出入口／出口流量、图文诊断、圆形开关、状态栏／托盘及十语言三主题。 | [MacOS](./JobsHotspot.py/【MacOS】📦生成dmg.command/README.md) / [Windows](./JobsHotspot.py/【Windows】📦生成exe.bat/README.md) 本机打包；真实启停需目标机验收 |

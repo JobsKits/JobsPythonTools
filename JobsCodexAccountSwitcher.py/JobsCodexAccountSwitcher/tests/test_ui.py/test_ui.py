@@ -688,20 +688,242 @@ class UITests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def test_three_modes_persistence_and_disabled_roles(self):
+    def test_four_modes_persistence_and_disabled_roles(self):
         window = Window(Path(self.temp.name), QSettings(str(Path(self.temp.name) / 'ui.ini'), QSettings.Format.IniFormat))
-        for mode in (1, 2, 0):
+        self.assertEqual([window.theme.itemText(i) for i in range(window.theme.count())],
+                         ['跟随系统', '白天', '黑夜', '液态玻璃'])
+        for mode in (1, 2, 0, 3):
             window.theme.setCurrentIndex(mode)
             self.app.processEvents()
             palette = self.app.palette()
             self.assertNotEqual(palette.color(QPalette.ColorRole.Base), palette.color(QPalette.ColorRole.Text))
             self.assertNotEqual(palette.color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text),
                                 palette.color(QPalette.ColorRole.Base))
-        window.theme.setCurrentIndex(2)
         window.close()
         second = Window(Path(self.temp.name), QSettings(str(Path(self.temp.name) / 'ui.ini'), QSettings.Format.IniFormat))
-        self.assertEqual(second.theme.currentIndex(), 2)
+        self.assertEqual(second.theme.currentIndex(), 3)
         second.close()
+
+    def test_glass_respects_accessibility_and_color_scheme_without_losing_state(self):
+        from PySide6.QtCore import Qt
+        from unittest.mock import Mock
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            prefs = QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat)
+            window = Window(root, prefs)
+            native = Mock()
+            native.update.side_effect = lambda panel, enabled, dark: enabled
+            window.backdrop.native = native
+            window.home.setText(str(root / 'custom'))
+            with patch.object(self.app.styleHints(), 'colorScheme', return_value=Qt.ColorScheme.Light) as scheme:
+                window.theme.setCurrentIndex(3)
+                self.app.processEvents()
+                self.assertTrue(window.backdrop.translucent)
+                self.assertIn('QStackedWidget#accounts', window.styleSheet())
+                self.assertGreater(window.palette().window().color().lightness(), 128)
+                native.allowed.return_value = False
+                window.backdrop.refresh()
+                self.assertFalse(window.backdrop.translucent)
+                self.assertFalse(window.styleSheet())
+                scheme.return_value = Qt.ColorScheme.Dark
+                window.system_theme_changed()
+                self.app.processEvents()
+                self.assertLess(window.palette().window().color().lightness(), 128)
+                self.assertEqual(prefs.value('theme'), 3)
+                self.assertEqual(window.home.text(), str(root / 'custom'))
+                window.theme.setCurrentIndex(1)
+                window.system_theme_changed()
+                self.app.processEvents()
+                self.assertGreater(window.palette().window().color().lightness(), 128)
+                self.assertFalse(window.backdrop.timer.isActive())
+            window.close()
+
+    def test_glass_has_distinct_background_and_day_restores_plain_controls(self):
+        from unittest.mock import Mock
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
+            window.show()
+            window.backdrop.native = Mock()
+            window.backdrop.native.allowed.return_value = True
+            window.backdrop.native.update.return_value = False
+            for mode in (1, 3, 1):
+                window.theme.setCurrentIndex(mode)
+                self.app.processEvents()
+                image = window.grab().toImage()
+                left = image.pixelColor(6, image.height() // 2)
+                right = image.pixelColor(image.width() - 6, image.height() // 2)
+                if mode == 3:
+                    self.assertGreater(abs(left.red() - right.red()) + abs(left.green() - right.green()), 30)
+                else:
+                    self.assertEqual(left, right)
+                    self.assertFalse(window.styleSheet())
+            window.close()
+
+    def test_preference_popup_anchor_selection_and_keys(self):
+        from PySide6.QtCore import QAbstractAnimation, QPoint, Qt
+        from PySide6.QtTest import QTest
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            prefs = QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat)
+            window = Window(root, prefs)
+            window.resize(650, 520)
+            window.theme.setCurrentIndex(3)
+            window.show()
+            self.app.processEvents()
+            popup = window.preference_popup
+            view = popup.view
+
+            def finish_animation():
+                # 直接采样中间帧与末帧，避免依赖本机刷新率或窗口焦点持续时间。
+                animation = popup.animation
+                self.assertEqual(animation.state(), QAbstractAnimation.State.Running)
+                top = popup.y()
+                animation.setCurrentTime(animation.duration() // 2)
+                self.assertEqual(popup.y(), top)
+                self.assertGreater(popup.height(), 0)
+                self.assertLess(popup.height(), max(animation.startValue(), animation.endValue()))
+                animation.setCurrentTime(animation.duration())
+                self.assertEqual(popup.height(), animation.endValue())
+
+            def open_menu(combo):
+                QTest.mouseClick(combo, Qt.MouseButton.LeftButton)
+                finish_animation()
+                self.assertTrue(popup.isVisible())
+                self.assertEqual(popup.y(), combo.mapTo(window, QPoint(0, combo.height())).y())
+                self.assertTrue(window.rect().contains(popup.geometry()))
+                self.assertEqual(view.currentIndex().data(), combo.currentText())
+
+            open_menu(window.theme)
+            # 只取选中行内部，验证实际绘制的蓝底和白字，排除圆角与外部留白。
+            row = view.visualRect(view.currentIndex()).adjusted(6, 4, -6, -4)
+            image = view.viewport().grab(row).toImage()
+            pixels = [image.pixelColor(x, y) for y in range(image.height()) for x in range(image.width())]
+            self.assertGreater(sum(c.blue() - c.red() > 70 for c in pixels), len(pixels) // 2)
+            self.assertGreater(sum(min(c.getRgb()[:3]) > 220 for c in pixels), 8)
+            QTest.keyClick(view, Qt.Key.Key_Up)
+            self.assertEqual(view.currentIndex().row(), 2)
+            QTest.keyClick(view, Qt.Key.Key_Escape)
+            finish_animation()
+            self.assertTrue(popup.isHidden())
+            self.assertEqual(window.theme.currentIndex(), 3)
+            self.assertEqual(prefs.value('theme'), 3)
+
+            open_menu(window.theme)
+            open_menu(window.language_combo)
+            for i in range(view.model().rowCount()):
+                icon = view.model().index(i, 0).data(Qt.ItemDataRole.DecorationRole)
+                self.assertFalse(icon.pixmap(view.iconSize()).isNull())
+            index = view.model().index(window.language_combo.findData('en'), 0)
+            QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=view.visualRect(index).center())
+            finish_animation()
+            self.assertTrue(popup.isHidden())
+            self.assertEqual(prefs.value('language'), 'en')
+            open_menu(window.theme)
+            QTest.keyClick(view, Qt.Key.Key_Up)
+            QTest.keyClick(view, Qt.Key.Key_Return)
+            finish_animation()
+            self.assertTrue(popup.isHidden())
+            self.assertEqual(prefs.value('theme'), 2)
+            open_menu(window.language_combo)
+            QTest.mouseClick(window.home, Qt.MouseButton.LeftButton)
+            finish_animation()
+            self.assertTrue(popup.isHidden())
+            self.assertEqual(prefs.value('language'), 'en')
+            window.close()
+
+    def test_help_hover_leave_and_localized_layout(self):
+        from PySide6.QtCore import QEvent
+        from PySide6.QtGui import QEnterEvent
+        from jobs_codex_account_switcher.app import PANEL_TITLE, INTRO, ACCOUNT_SCOPE
+        from jobs_codex_account_switcher.localization import LANGUAGES, translate
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
+            window.resize(650, 520)
+            window.show()
+            button = window.help_button
+            popup = button.popup
+            self.assertEqual(PANEL_TITLE, 'ChatGPT（原CodeX）账户切换工具')
+            self.assertEqual(button.text(), '?')
+            self.assertEqual(button.width(), button.height())
+            self.assertLess(popup.font().pointSizeF(), window.font().pointSizeF())
+            for index, language in enumerate(LANGUAGES):
+                window.language_combo.setCurrentIndex(index)
+                self.app.processEvents()
+                self.assertEqual(self.app.applicationDisplayName(), translate(language, PANEL_TITLE))
+                self.assertEqual(window.theme.itemText(3), translate(language, '液态玻璃'))
+                self.assertEqual(button.accessibleName(), translate(language, '使用说明'))
+                self.assertIn('Google', button.accessibleDescription())
+                self.assertEqual(button.accessibleDescription(),
+                                 translate(language, INTRO) + '\n' + translate(language, ACCOUNT_SCOPE))
+                self.assertFalse(window.title_row.geometry().intersects(window.preferences.geometry()))
+                self.assertEqual(window.theme.y(), window.language_combo.y())
+                self.assertTrue(popup.isHidden())
+                point = button.rect().center()
+                self.app.sendEvent(button, QEnterEvent(point, button.mapTo(window, point), button.mapToGlobal(point)))
+                self.assertTrue(popup.isVisible())
+                self.assertTrue(window.rect().contains(popup.geometry()))
+                self.assertGreater(popup.y(), button.geometry().bottom())
+                self.app.sendEvent(button, QEvent(QEvent.Type.Leave))
+                self.assertTrue(popup.isHidden())
+            window.close()
+
+    def test_help_dismisses_when_platform_skips_leave(self):
+        from PySide6.QtCore import QEvent, Qt
+        from PySide6.QtTest import QTest
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
+            window.show()
+            for dismiss in (
+                lambda: QTest.mouseClick(window.program, Qt.MouseButton.LeftButton),
+                lambda: QTest.keyClick(window.program, Qt.Key.Key_Escape),
+                lambda: self.app.sendEvent(window, QEvent(QEvent.Type.WindowDeactivate)),
+            ):
+                window.help_button.click()
+                self.assertTrue(window.help_button.popup.isVisible())
+                dismiss()
+                self.assertTrue(window.help_button.popup.isHidden())
+            window.close()
+
+    def test_confirmation_colors_and_cancel_default(self):
+        from PySide6.QtCore import Qt, QTimer
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QMessageBox
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            window = Window(root, QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat))
+            for mode in range(4):
+                window.theme.setCurrentIndex(mode)
+                observed = {}
+
+                def inspect_dialog():
+                    dialog = self.app.activeModalWidget()
+                    try:
+                        observed['default'] = dialog.defaultButton().text()
+                        observed['escape'] = dialog.escapeButton().text()
+                        for button in dialog.buttons():
+                            image = button.grab().toImage()
+                            observed[dialog.buttonRole(button)] = image.pixelColor(image.width() // 6, image.height() // 2)
+                    finally:
+                        QTest.keyClick(dialog, Qt.Key.Key_Escape)
+
+                QTimer.singleShot(0, inspect_dialog)
+                self.assertFalse(window.message('切换账户', '切换账户', confirm=True, red_question=True))
+                self.assertEqual(observed['default'], '否')
+                self.assertEqual(observed['escape'], '否')
+                no = observed[QMessageBox.ButtonRole.NoRole]
+                yes = observed[QMessageBox.ButtonRole.YesRole]
+                self.assertGreater(no.blue(), no.red())
+                self.assertGreater(yes.red(), yes.blue())
+            window.close()
 
     @unittest.skipIf(sys.platform == 'win32', 'Windows 原生 QProcess 授权需在 Windows 本机验收')
     def test_isolated_enrollment_saves_and_cleans_temp(self):
@@ -1168,7 +1390,7 @@ class UITests(unittest.TestCase):
     def test_visual_preview(self):
         window = Window(Path(self.temp.name), QSettings(str(Path(self.temp.name) / 'ui.ini'), QSettings.Format.IniFormat))
         window.show()
-        for mode, name in ((1, 'light'), (2, 'dark')):
+        for mode, name in ((1, 'light'), (2, 'dark'), (3, 'glass')):
             window.theme.setCurrentIndex(mode)
             self.app.processEvents()
             target = os.environ.get('JOBS_UI_PREVIEW')

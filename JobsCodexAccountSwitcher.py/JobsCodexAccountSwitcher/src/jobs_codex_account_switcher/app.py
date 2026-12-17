@@ -663,29 +663,128 @@ if __name__ == "__main__":
 
 import os
 import argparse
+from html import escape
 from pathlib import Path
 import sys
 import shutil
 import tempfile
 
-from PySide6.QtCore import (QLockFile, QSettings, QStandardPaths, Qt, QProcess,
+from PySide6.QtCore import (QEvent, QLockFile, QSettings, QStandardPaths, Qt, QProcess,
                             QProcessEnvironment, QThread, QTimer, Signal)
 from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFormLayout,
+                               QGraphicsDropShadowEffect,
                                QInputDialog, QMenu, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPushButton, QStackedWidget,
-                               QStyle, QVBoxLayout, QWidget, QHBoxLayout)
+                               QStyle, QToolButton, QVBoxLayout, QWidget, QHBoxLayout)
 
 from .core import FileSwitcher, SwitchError, Vault, identity
 from .platforms import (VSCODE_CLIENT, ClientsRunning, app_processes, close_app,
                         discover_apps, launch, require_stopped)
-from .appearance import apply_appearance
+from .appearance import GLASS, apply_appearance, glass_controls, paint_glass, style_confirmation
+from .backdrop import Backdrop
+from .preferences import PreferenceCombo, PreferencePopup, add_languages
 from .localization import DEFAULT_LANGUAGE, LANGUAGES, translate
 
 
-PANEL_TITLE = 'Codex账户切换工具'
-THEME_OPTIONS = ('跟随系统', '白天', '黑夜')
+PANEL_TITLE = 'ChatGPT（原CodeX）账户切换工具'
+INTRO = ('双击账户，自动关闭所选桌面应用、切换账户并重启。\n'
+         '首次添加仍需正常授权；切换后需在桌面应用核验账户。')
+ACCOUNT_SCOPE = '这个工具只能帮助切换由 Google 账户网页登录的账户。'
+THEME_OPTIONS = ('跟随系统', '白天', '黑夜', '液态玻璃')
 ENROLLMENT_TIMEOUT_MS = 5 * 60 * 1000
+
+
+class HelpButton(QToolButton):
+    """说明浮在窗口内，不抢焦点，也不受系统工具提示超时限制。"""
+
+    def __init__(self, panel):
+        super().__init__(panel)
+        self.setText('?')
+        self.setFixedSize(21, 21)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.setStyleSheet("""
+            QToolButton { background: #0969cf; color: white; border: 2px solid transparent;
+                          border-radius: 10px; font-size: 15px; font-weight: bold; }
+            QToolButton:hover { background: #0054ad; }
+            QToolButton:focus { border-color: palette(window-text); }
+        """)
+        self.popup = QLabel(panel)
+        self.popup.hide()
+        self.popup.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.popup.setTextFormat(Qt.TextFormat.RichText)
+        self.popup.setWordWrap(True)
+        font = panel.font()
+        font.setPointSizeF(max(8, panel.font().pointSizeF() - 2))
+        font.setBold(False)
+        self.popup.setFont(font)
+        shadow = QGraphicsDropShadowEffect(self.popup)
+        shadow.setBlurRadius(16)
+        shadow.setOffset(0, 3)
+        shadow.setColor(QColor(0, 15, 40, 55))
+        self.popup.setGraphicsEffect(shadow)
+        self.clicked.connect(self.show_help)
+
+    def update_colors(self):
+        palette = QApplication.palette()
+        self.popup.setStyleSheet(f"""
+            QLabel {{ color: {palette.toolTipText().color().name()};
+                     background-color: {palette.toolTipBase().color().name()};
+                     border: 1px solid {palette.mid().color().name()};
+                     border-radius: 9px; padding: 12px 14px; }}
+        """)
+
+    def set_help(self, name, body):
+        self.popup.hide()
+        self.setAccessibleName(name)
+        self.setAccessibleDescription(body)
+        lines = '<br>'.join(escape(line) for line in body.splitlines())
+        self.popup.setText(f'<div style="line-height: 140%">{lines}</div>')
+
+    def show_help(self):
+        panel = self.window()
+        metrics = self.popup.fontMetrics()
+        width = max(metrics.horizontalAdvance(line) for line in self.accessibleDescription().splitlines()) + 40
+        width = min(width, 436, panel.width() - 24)
+        anchor = self.mapTo(panel, self.rect().center())
+        x = max(12, min(anchor.x() - width // 2, panel.width() - width - 12))
+        y = anchor.y() + self.height() // 2 + 7
+        self.popup.setGeometry(x, y, width, self.popup.heightForWidth(width))
+        self.popup.raise_()
+        self.popup.show()
+        QApplication.instance().installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        # 跨控件跳转时平台可能省略 Leave，只在浮层可见期间监听。
+        kind = event.type()
+        if kind == QEvent.Type.Hide and watched is self.popup:
+            QApplication.instance().removeEventFilter(self)
+        elif kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove):
+            if not self.rect().contains(self.mapFromGlobal(event.globalPosition().toPoint())):
+                self.popup.hide()
+        elif kind == QEvent.Type.WindowDeactivate and watched is self.window():
+            self.popup.hide()
+        elif kind == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape:
+            self.popup.hide()
+        return False
+
+    def enterEvent(self, event):
+        super().enterEvent(event)
+        self.show_help()
+
+    def leaveEvent(self, event):
+        self.popup.hide()
+        super().leaveEvent(event)
+
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        if event.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
+            self.show_help()
+
+    def focusOutEvent(self, event):
+        self.popup.hide()
+        super().focusOutEvent(event)
 
 
 class AccountList(QListWidget):
@@ -720,6 +819,7 @@ class SwitchWorker(QThread):
 class Window(QWidget):
     def __init__(self, data_dir: Path, settings=None, *, codex_home_override: Path | None = None):
         super().__init__()
+        self.setObjectName('accountPanel')
         self.data_dir = data_dir
         self.vault = None
         self.login_process = None
@@ -741,15 +841,22 @@ class Window(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(8)
-        heading = QHBoxLayout()
+        self.heading = QHBoxLayout()
+        self.title_row = QHBoxLayout()
         title = self.localize(QLabel(), PANEL_TITLE)
         font = title.font()
         font.setPointSize(font.pointSize() + 6)
         font.setBold(True)
         title.setFont(font)
-        title.setWordWrap(True)
-        heading.addWidget(title, 1)
-        self.theme = QComboBox()
+        self.title_row.addWidget(title)
+        self.help_button = HelpButton(self)
+        self.title_row.addWidget(self.help_button)
+        self.title_row.addStretch()
+        self.heading.addLayout(self.title_row)
+        self.preferences = QHBoxLayout()
+        self.preferences.addStretch()
+        self.preference_popup = PreferencePopup(self)
+        self.theme = PreferenceCombo(self.preference_popup)
         self.theme.addItems(THEME_OPTIONS)
         try:
             mode = int(self.settings.value('theme', 0))
@@ -758,24 +865,20 @@ class Window(QWidget):
         self.theme.setCurrentIndex(mode if 0 <= mode < len(THEME_OPTIONS) else 0)
         self.theme.currentIndexChanged.connect(self.apply_theme)
         QApplication.instance().styleHints().colorSchemeChanged.connect(self.system_theme_changed)
-        self.language_combo = QComboBox()
-        for code, name in LANGUAGES.items():
-            self.language_combo.addItem(name, code)
+        self.language_combo = PreferenceCombo(self.preference_popup)
+        add_languages(self.language_combo, LANGUAGES)
         self.language_combo.setCurrentIndex(self.language_combo.findData(self.language))
         self.language_combo.currentIndexChanged.connect(self.change_language)
         for icon, label, combo in (('🌓 ', '主题', self.theme), ('🌐 ', '语言', self.language_combo)):
             caption = self.localize(QLabel(), label, icon)
             caption.setBuddy(combo)
-            heading.addWidget(caption)
+            self.preferences.addWidget(caption)
             combo.setMinimumWidth(112)
             combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-            heading.addWidget(combo)
-        layout.addLayout(heading)
-        intro = self.localize(QLabel(), '双击账户，自动关闭所选桌面应用、切换账户并重启。\n'
-                             '首次添加仍需正常授权；切换后需在桌面应用核验账户。')
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
-        form = QFormLayout()
+            self.preferences.addWidget(combo)
+        self.heading.addLayout(self.preferences)
+        layout.addLayout(self.heading)
+        self.form = form = QFormLayout()
         self.home = QLineEdit(str(self.initial_codex_home()))
         form.addRow(self.localize(QLabel(), 'Codex 数据目录'), self.home)
         self.program = QLineEdit(self.settings.value('program', ''))
@@ -815,6 +918,7 @@ class Window(QWidget):
         self.list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
         self.account_view = QStackedWidget()
+        self.account_view.setObjectName('accounts')
         self.account_view.addWidget(self.list)
         self.empty_view = QWidget()
         self.empty_label = QLabel()
@@ -824,6 +928,7 @@ class Window(QWidget):
         empty_layout.addStretch(1)
         empty_layout.addWidget(self.empty_label)
         self.reload_button = self.action_button('重新加载', self.unlock)
+        self.reload_button.setObjectName('reload')
         empty_layout.addWidget(self.reload_button, alignment=Qt.AlignmentFlag.AlignHCenter)
         empty_layout.addStretch(1)
         self.account_view.addWidget(self.empty_view)
@@ -838,12 +943,14 @@ class Window(QWidget):
         self.cancel_button = self.action_button('取消授权', self.cancel_enrollment)
         layout.addWidget(self.cancel_button)
         self.status = QLabel()
+        self.status.setObjectName('accountStatus')
         self.status.setWordWrap(True)
         self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.status)
+        self.backdrop = Backdrop(self)
         self.update_actions()
         self.translate_ui()
-        self.apply_theme()
+        self.update_appearance()
         self.execute(self.open_without_password)
 
     def text(self, source):
@@ -861,6 +968,8 @@ class Window(QWidget):
     def translate_ui(self):
         self.setWindowTitle('' if sys.platform == 'darwin' else self.text(PANEL_TITLE))
         self.setAccessibleName(self.text(PANEL_TITLE))
+        QApplication.setApplicationDisplayName(self.text(PANEL_TITLE))
+        self.help_button.set_help(self.text('使用说明'), self.text(INTRO) + '\n' + self.text(ACCOUNT_SCOPE))
         for widget, source, prefix in self.text_widgets:
             widget.setText(prefix + self.text(source))
         for index, source in enumerate(THEME_OPTIONS):
@@ -869,7 +978,39 @@ class Window(QWidget):
             combo.setAccessibleName(self.text(source))
             combo.setToolTip(self.text(source))
         self.list.setToolTip(self.text('双击账户切换。右键可启动 Codex、切换账户或更改备注。'))
+        self.layout_heading()
         self.refresh(self.notice)
+
+    def layout_heading(self):
+        """窄窗口或长译名时，两个选择器一起移到第二行。"""
+        self.title_row.invalidate()
+        self.preferences.invalidate()
+        width = self.title_row.sizeHint().width() + self.preferences.sizeHint().width()
+        margins = self.layout().contentsMargins()
+        fits = width + self.heading.spacing() <= self.width() - margins.left() - margins.right()
+        direction = QHBoxLayout.Direction
+        self.heading.setDirection(direction.LeftToRight if fits else direction.TopToBottom)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        compact = self.height() < 580
+        self.layout().setSpacing(4 if compact else 8)
+        self.form.setVerticalSpacing(4 if compact else 8)
+        self.layout_heading()
+        self.help_button.popup.hide()
+
+    def paintEvent(self, event):
+        with QPainter(self) as painter:
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+            if self.backdrop.decorated:
+                paint_glass(painter, self.rect(), self.backdrop.dark, self.backdrop.translucent)
+            else:
+                painter.fillRect(event.rect(), self.palette().window())
+
+    def style_panel(self, decorated, dark):
+        self.setStyleSheet(glass_controls(dark) if decorated else '')
+        self.layout_heading()
+        self.update()
 
     def change_language(self):
         self.language = self.language_combo.currentData()
@@ -896,6 +1037,7 @@ class Window(QWidget):
         if confirm:
             yes = dialog.addButton(self.text('是'), QMessageBox.ButtonRole.YesRole)
             no = dialog.addButton(self.text('否'), QMessageBox.ButtonRole.NoRole)
+            style_confirmation(yes, no)
             if red_question:
                 size = dialog.style().pixelMetric(QStyle.PixelMetric.PM_MessageBoxIconSize)
                 scale = dialog.devicePixelRatioF()
@@ -1374,18 +1516,22 @@ class Window(QWidget):
             self.program.setText(path)
 
     def apply_theme(self):
-        """账户窗口保存并应用三态主题。"""
+        self.settings.setValue('theme', self.theme.currentIndex())
+        self.update_appearance()
+
+    def update_appearance(self):
         mode = self.theme.currentIndex()
-        self.settings.setValue('theme', mode)
-        apply_appearance(mode)
+        dark = apply_appearance(mode)
+        self.help_button.update_colors()
+        self.backdrop.apply(mode == GLASS, dark)
 
     def system_theme_changed(self):
-        if self.theme.currentIndex() == 0:
-            apply_appearance(0)
+        if self.theme.currentIndex() in (0, GLASS):
+            self.update_appearance()
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='Jobs Codex 账户切换器')
+    parser = argparse.ArgumentParser(description=PANEL_TITLE)
     parser.add_argument('--codex-home', type=Path, help='仅为本次启动指定 Codex 数据目录')
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     home = args.codex_home.expanduser().absolute() if args.codex_home is not None else None
@@ -1393,6 +1539,7 @@ def main(argv=None):
     app.setStyle('Fusion')
     app.setOrganizationName('Jobs')
     app.setApplicationName('CodexAccountSwitcher')
+    app.setApplicationDisplayName(PANEL_TITLE)
     data_dir = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
     data_dir.mkdir(parents=True, exist_ok=True)
     lock = QLockFile(str(data_dir / 'instance.lock'))

@@ -681,14 +681,66 @@ except ImportError:
 
 ENTRY = Path(__file__).resolve().parents[3] / '【MacOS】📦生成dmg.command/【MacOS】📦生成dmg.command'
 BLOCK_MARKERS = (
+    ('# >>> Jobs Homebrew regional downloads >>>', '# <<< Jobs Homebrew regional downloads <<<'),
     ('# >>> Jobs Homebrew install choice >>>', '# <<< Jobs Homebrew install choice <<<'),
     ('# >>> Jobs embedded Python runtime >>>', '# <<< Jobs embedded Python runtime <<<'),
 )
 
 
+def isolated_entry_source():
+    # 绝对路径绕过 PATH。只替换临时测试副本中的外部边界，保留真实选路及校验逻辑。
+    source = ENTRY.read_text(encoding='utf-8')
+    if source.count('/bin/bash "$installer"') != 1:
+        raise RuntimeError('安装器入口已变更，拒绝执行未隔离的脚本')
+    source = source.replace('/usr/bin/curl', '"$MOCK_ROOT/bin/curl"')
+    for tool in ('xcrun', 'xcode-select'):
+        source = source.replace(f'/usr/bin/{tool}', '/usr/bin/false')
+    source = source.replace('$(curl -q ', '$("$MOCK_ROOT/bin/curl" -q ')
+    source = source.replace('in /etc/homebrew/brew.env ', 'in "$MOCK_ROOT/etc/homebrew/brew.env" ')
+    source = source.replace('${HOMEBREW_PREFIX:-/usr/local}', '${HOMEBREW_PREFIX:-$MOCK_ROOT/system}')
+    return source.replace('/bin/bash "$installer"', '"$MOCK_ROOT/bin/run-installer" "$installer"')
+
+
+# 区域、API 首段、标签元数据和安装器均在本地生成，不请求外部服务。
+REGIONAL_CURL = r'''#!/bin/zsh -f
+for arg in "$@"; do
+  case "$arg" in
+    https://www.cloudflare.com/cdn-cgi/trace)
+      print -r -- "curl:trace" >> "$MOCK_LOG"
+      print -r -- "loc=${MOCK_LOCATION:-US}"
+      exit 0 ;;
+    https://api.github.com/repos/Homebrew/brew/git/ref/tags/7.0.9)
+      print -r -- "curl:ref" >> "$MOCK_LOG"
+      print -r -- '{"ref":"refs/tags/7.0.9","object":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}'
+      exit 0 ;;
+    https://*/api/formula.jws.json)
+      print -r -- "curl:probe:$arg" >> "$MOCK_LOG"
+      case "$arg" in
+        https://formulae.brew.sh/*) speed=${MOCK_DIRECT_SPEED:-262144} ;;
+        https://mirrors.tuna.tsinghua.edu.cn/*) speed=524288 ;;
+        https://mirrors.ustc.edu.cn/*) speed=196608 ;;
+        *) exit 97 ;;
+      esac
+      while (( $# )); do
+        case "$1" in
+          -D) headers="$2"; shift 2 ;;
+          -o) sample="$2"; shift 2 ;;
+          *) shift ;;
+        esac
+      done
+      [[ "$headers" == "$MOCK_ROOT/"* && "$sample" == "$MOCK_ROOT/"* ]] || exit 98
+      print -r -- 'Content-Range: bytes 0-65535/90000' > "$headers"
+      printf '{%65534s}' '' > "$sample"
+      printf '206 65536 %s' "$speed"
+      exit 0 ;;
+  esac
+done
+'''
+
+
 def embedded_environment_source():
     """从真实交付脚本抽取内嵌函数，不读取任何仓外环境模块。"""
-    source = ENTRY.read_text(encoding='utf-8')
+    source = isolated_entry_source()
     blocks = []
     for start, end in BLOCK_MARKERS:
         first = source.index(start)
@@ -724,7 +776,7 @@ case "$1" in
   *) exit 2 ;;
 esac
 ''')
-        self._write_executable(self.mockbin / 'curl', r'''#!/bin/zsh
+        self._write_executable(self.mockbin / 'curl', REGIONAL_CURL + r'''
 print -r -- "curl:NO_SUDO=${HOMEBREW_NO_SUDO:-unset}:$*" >> "$MOCK_LOG"
 while (( $# )); do
   if [[ "$1" == -o ]]; then
@@ -775,6 +827,12 @@ exit 0
 print -r -- 'SUDO_TRAP' >> "$MOCK_LOG"
 exit 96
 ''')
+        # 下载结果只做语法和逐字节校验，执行阶段只允许夹具预置的替身。
+        self._write_executable(self.mockbin / 'run-installer', r"""#!/bin/zsh -f
+[[ "$1" == "$MOCK_ROOT/"* && "$MOCK_INSTALLER" == "$MOCK_ROOT/installer.sh" ]] || exit 95
+/usr/bin/cmp -s "$1" "$MOCK_INSTALLER" || exit 95
+exec "$MOCK_INSTALLER"
+""")
         self.installer = self.root / 'installer.sh'
         self._write_executable(self.installer, r'''#!/bin/bash
 printf 'installer:NO_SUDO=%s:NONINTERACTIVE=%s\n' "${HOMEBREW_NO_SUDO:-unset}" "${NONINTERACTIVE:-unset}" >> "$MOCK_LOG"
@@ -875,6 +933,17 @@ jobs_brew_system_prefix() {{ print -r -- "$MOCK_SYSTEM_PREFIX"; }}
         self.assertNotIn('git:', self.calls())
         self.assertFalse((self.home / '.local/homebrew').exists())
 
+    def test_exit_status_colors_are_terminal_only(self):
+        log = self.root / 'status.log'
+        script = 'jobs_brew_note "退出码 0"; jobs_brew_note "退出码 23"'
+        code, output = self.run_tty(script, env={'LOG_FILE': str(log), '_JOBS_ENV_LOG_READY': '1'})
+        self.assertEqual(code, 0, output)
+        self.assertIn('退出码 \x1b[1;32m0\x1b[0m', output)
+        self.assertIn('退出码 \x1b[1;31m23\x1b[0m', output)
+        plain = 'ℹ 退出码 0\nℹ 退出码 23\n'
+        self.assertEqual(log.read_text(), plain)
+        self.assertEqual(self.run_pipe(script).stderr, plain)
+
     def test_return_chooses_user_path_without_sudo(self):
         code, output = self.run_tty('jobs_brew_install_or_exit; print -r -- BUSINESS_REACHED')
         self.assertEqual(code, 0, output)
@@ -914,7 +983,7 @@ jobs_brew_system_prefix() {{ print -r -- "$MOCK_SYSTEM_PREFIX"; }}
     def test_system_failure_never_falls_back(self):
         code, output = self.run_tty('jobs_brew_install_or_exit; print -r -- BUSINESS_REACHED', b'YES\n', {'MOCK_INSTALL_FAIL': '1'})
         self.assertNotEqual(code, 0, output)
-        self.assertIn('退出码 23', output)
+        self.assertIn('退出码 \x1b[1;31m23\x1b[0m', output)
         self.assertNotIn('BUSINESS_REACHED', output)
         self.assertNotIn('git:', self.calls())
         self.assertFalse((self.home / '.local/homebrew').exists())

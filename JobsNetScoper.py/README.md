@@ -1,5 +1,11 @@
 # JobsNetScoper 2.1.1 · 桌面网络拓扑
 
+![Language Python](https://img.shields.io/badge/language-Python-0f766e) ![Type Desktop Tool](https://img.shields.io/badge/type-Desktop%20Tool-475569)
+
+![Jobs出品，必属精品](https://picsum.photos/1500/400)
+
+[toc]
+
 ## 接入拓扑与设备资料
 
 - 在「接入拓扑」将报告里的光猫、路由器或 AirPort Time Capsule 标为接入设备，再按管理端设备名单或自己已确认的接线为终端指定接入点。界面按接入点分组，显示各节点已确认的终端数。未指定归属的设备集中显示。

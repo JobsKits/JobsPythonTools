@@ -18,7 +18,7 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-JobsCodexAccountSwitcher 的 MacOS 本机打包入口，用于生成本工具的 APP / DMG。完整功能与系统限制见[工具说明](../README.md)。
+「ChatGPT（原CodeX）账户切换工具」的 MacOS 打包入口。生成的文件为 `JobsCodexAccountSwitcher.app` 和 `JobsCodexAccountSwitcher.dmg`。完整功能与系统限制见[工具说明](../README.md)。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与依赖 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
@@ -44,5 +44,7 @@ JobsCodexAccountSwitcher 的 MacOS 本机打包入口，用于生成本工具的
 - 构建可能联网准备依赖，并清理本工具固定 `dist` 中的旧产物。真实产物、时间目录和最新快捷方式由实际构建器维护，保留原有保护；不会因为新增脚本包装目录而改变交付层位置。
 - 日志沿用该工具在系统临时目录中的构建日志及内层命令诊断；路径由运行时自述显示。失败时保留原始错误，不把已有旧包当作本次成功产物。
 - MacOS 成品在 MacOS 构建，Windows 成品在 Windows 构建；完成路径与语法检查不代表真实打包、安装或跨机运行已验收。
+
+Homebrew 下载按当前公网出口选源。仅中国大陆出口优先测试清华和中科大镜像。境外和地区未知时只测官方线路，低速或失败重试也不访问大陆镜像。跳过更新且无需下载时不探测。保留用户显式源，不改全局配置。 交互终端的退出码零绿、非零红，日志为纯文本。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

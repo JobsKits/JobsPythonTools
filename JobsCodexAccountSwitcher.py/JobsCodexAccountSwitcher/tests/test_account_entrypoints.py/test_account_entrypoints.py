@@ -719,7 +719,7 @@ class AccountEntrypointTests(unittest.TestCase):
         result = self.run_entrypoint(['--help'])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('--codex-home', result.stdout)
-        self.assertIn('账户切换器', result.stdout)
+        self.assertIn('ChatGPT（原CodeX）账户切换工具', result.stdout)
         self.assertNotIn('Token', result.stdout)
         self.assertNotIn('--hook-', result.stdout)
 

@@ -132,25 +132,130 @@ jobsnetscope_sha256() {
   fi
   printf '%s\n' "${jobs_hash_output%% *}" | tr '[:upper:]' '[:lower:]'
 }
-# Fetch a TLS-validated release asset and retain the concrete curl failure in the log.
-jobsnetscope_download() {
-  jobsnetscope_native_note "下载：$1"
-  printf 'Download: %s\nDestination: %s\n' "$1" "$2" >> "$3"
-  curl --proto '=https' --proto-redir '=https' --tlsv1.2 --location --fail --show-error \
-    --connect-timeout 20 --max-time 300 --retry 2 --retry-delay 1 \
-    --output "$2" "$1" >> "$3" 2>&1
-  jobs_download_status=$?
-  if [ "$jobs_download_status" -ne 0 ]; then
-    jobsnetscope_native_note "下载失败（curl 退出码 ${jobs_download_status}）：$1"
-    cat "$3" >&2
-    jobsnetscope_native_note "完整日志：$3。请检查该网络/证书错误后重试；不会关闭 TLS 验证。"
-    return "$jobs_download_status"
+# 只在本轮确需取得 uv 归档时判断出口，地区冲突和断网均按未知处理。
+jobsnetscope_uv_region() (
+  jobs_region=${JOBS_DOWNLOAD_REGION:-}
+  if [ -z "$jobs_region" ]; then
+    jobs_trace=$(curl -q -fsS --output - --connect-timeout 2 --max-time 3 --max-filesize 4096 \
+      https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null) || {
+      jobs_result=$?
+      case "$jobs_result" in 129|130|131|137|143) return "$jobs_result" ;; esac
+      jobs_trace=''
+    }
+    jobs_region=$(printf '%s\n' "$jobs_trace" | LC_ALL=C awk '
+      /^loc=/ {n++; if ($0 ~ /^loc=[A-Z][A-Z]$/) code=substr($0,5)}
+      END {if (n==1) print code}')
   fi
-}
+  case "$jobs_region" in
+    CN|cn) printf '%s\n' CN ;;
+    ''|XX|T1) printf '%s\n' unknown ;;
+    [A-Z][A-Z]|overseas|OVERSEAS) printf '%s\n' overseas ;;
+    *) printf '%s\n' unknown ;;
+  esac
+)
+# 官方发布目录和摘要只走 GitHub。网络故障时先换 HTTP 版本，再可中断地退避。
+jobsnetscope_uv_official() (
+  jobs_delay=2
+  while :; do
+    for jobs_mode in auto http1; do
+      jobs_http=--show-error
+      [ "$jobs_mode" = auto ] || jobs_http=--http1.1
+      jobs_reply=$(curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 5 \
+        --speed-time 8 --speed-limit 1024 --max-time 20 "$jobs_http" "$@") && {
+        printf '%s' "$jobs_reply"
+        return 0
+      }
+      jobs_result=$?
+      case "$jobs_result" in
+        5|6|7|16|18|28|35|52|55|56|92) ;;
+        *) return "$jobs_result" ;;
+      esac
+    done
+    printf 'uv 官方请求中断，%s 秒后重试，Ctrl+C 取消。\n' "$jobs_delay" >&2
+    sleep "$jobs_delay" || return $?
+    [ "$jobs_delay" -ge 16 ] || jobs_delay=$((jobs_delay * 2))
+  done
+)
+# 镜像只接收无认证的公开文件名。校验范围和 gzip 文件头，避免把首页当成下载样本。
+jobsnetscope_uv_probe() (
+  jobs_sample="$2/sample"
+  jobs_metrics=$(curl -q -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 \
+    --connect-timeout 3 --max-time 8 --range 0-65535 --max-filesize 65536 \
+    --dump-header "$jobs_sample.headers" --output "$jobs_sample" \
+    --write-out '%{http_code} %{size_download} %{time_starttransfer} %{speed_download}' "$1") || return $?
+  case "$jobs_metrics" in '206 65536 '*) ;; *) return 1 ;; esac
+  [ "$(od -An -N2 -tx1 "$jobs_sample" | tr -d ' \n')" = 1f8b ] || return 1
+  LC_ALL=C awk '
+    /^HTTP\// {ok=0}
+    tolower($1)=="content-range:" && $2=="bytes" && $3 ~ /^0-65535\/[0-9]+\r?$/ {
+      split($3, limits, "/"); ok=(limits[2]+0 > 65536)
+    }
+    END {exit !ok}' "$jobs_sample.headers" || return 1
+  printf 'uv 样本 64 KiB，%s B/s。\n' "${jobs_metrics##* }" >&2
+)
+# 摘要已由官方取得。只在本次下载中启用选路，失败文件留在私有临时目录。
+jobsnetscope_uv_fetch() (
+  jobs_tag=$1
+  jobs_file=$2
+  jobs_stage=$3
+  jobs_sha=$4
+  jobs_log=$5
+  jobs_delay=2
+  jobs_origin="https://github.com/astral-sh/uv/releases/download/$jobs_tag/$jobs_file"
+  while :; do
+    jobs_region=$(jobsnetscope_uv_region) || return $?
+    set -- official http1
+    if [ "$jobs_region" = CN ] && [ ! -f "${CURL_HOME:-$HOME}/.curlrc" ] &&
+       [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/curlrc" ] && [ ! -f "$HOME/.curlrc" ]; then
+      set -- mirror "$@"
+    fi
+    for jobs_route in "$@"; do
+      jobs_url=$jobs_origin
+      case "$jobs_route" in
+        mirror) jobs_url="https://mirrors.sdu.edu.cn/github-release/astral-sh_uv/$jobs_tag/$jobs_file"; jobs_option=-q ;;
+        official) jobs_option=--show-error ;;
+        http1) jobs_option=--http1.1 ;;
+      esac
+      printf 'uv: %s %s %s\n' "$jobs_region" "$jobs_route" "$jobs_url" >> "$jobs_log"
+      if [ -t 2 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR+x}" ] &&
+         [ "${PLAIN_OUTPUT:-}" != 1 ] && [ "${IS_SOURCETREE_RUNTIME:-}" != 1 ]; then
+        printf 'uv 下载出口 %s · \033[34;4m%s\033[0m (%s)\n' "$jobs_region" "$jobs_url" "$jobs_route" >&2
+      else
+        printf 'uv 下载出口 %s · %s (%s)\n' "$jobs_region" "$jobs_url" "$jobs_route" >&2
+      fi
+      jobs_result=0
+      if [ "$jobs_route" = mirror ]; then
+        jobsnetscope_uv_probe "$jobs_url" "$jobs_stage" || jobs_result=$?
+      fi
+      if [ "$jobs_result" -eq 0 ]; then
+        curl "$jobs_option" --fail --show-error --location --proto '=https' --proto-redir '=https' \
+          --tlsv1.2 --connect-timeout 5 --speed-limit 65536 --speed-time 20 --max-filesize 134217728 \
+          --output "$jobs_stage/$jobs_file" "$jobs_url" || jobs_result=$?
+      fi
+      if [ "$jobs_result" -eq 0 ]; then
+        jobs_actual=$(jobsnetscope_sha256 "$jobs_stage/$jobs_file") || return 1
+        [ "$jobs_actual" != "$jobs_sha" ] || return 0
+        printf 'Checksum mismatch: expected %s, actual %s\n' "$jobs_sha" "$jobs_actual" >> "$jobs_log"
+        printf 'uv SHA-256 不匹配，未解压或执行。\n' >&2
+        [ "$jobs_route" = mirror ] || return 1
+        continue
+      fi
+      printf 'uv %s curl/probe failure: %s\n' "$jobs_route" "$jobs_result" >> "$jobs_log"
+      printf 'uv %s 线路请求失败（%s）。\n' "$jobs_route" "$jobs_result" >&2
+      case "$jobs_result" in
+        23|26|27|126|127|129|130|131|137|143) return "$jobs_result" ;;
+        5|6|7|16|18|28|35|52|55|56|92) ;;
+        *) [ "$jobs_route" = mirror ] || return "$jobs_result" ;;
+      esac
+    done
+    printf 'uv 线路中断或连续 20 秒低于 64 KiB/s，%s 秒后重测，Ctrl+C 取消。\n' "$jobs_delay" >&2
+    sleep "$jobs_delay" || return $?
+    [ "$jobs_delay" -ge 16 ] || jobs_delay=$((jobs_delay * 2))
+  done
+)
 # Resolve the upstream latest-release redirect once; all assets use that resolved tag.
 jobsnetscope_resolve_uv_release() (
-  jobs_ref=$(curl --proto '=https' --proto-redir '=https' --tlsv1.2 --location --fail --silent --show-error \
-    --connect-timeout 10 --max-time 30 --output /dev/null --write-out '%{url_effective}' \
+  jobs_ref=$(jobsnetscope_uv_official --output /dev/null --write-out '%{url_effective}' \
     "$JOBSNETSCOPE_UV_RELEASES/latest" 2>> "$1") || return $?
   case "$jobs_ref" in "$JOBSNETSCOPE_UV_RELEASES"/tag/*) jobs_tag=${jobs_ref##*/} ;; *) return 1 ;; esac
   [ "$jobs_ref" = "$JOBSNETSCOPE_UV_RELEASES/tag/$jobs_tag" ] || return 1
@@ -171,7 +276,7 @@ jobsnetscope_install_uv() (
     "$jobs_candidate" python install --help 2>/dev/null | grep -F -q -- '--no-bin' || continue
     printf '%s\n' "$jobs_candidate"; return 0
   done
-  for jobs_tool in curl tar tr; do
+  for jobs_tool in curl tar tr awk od; do
     command -v "$jobs_tool" >/dev/null 2>&1 || { jobsnetscope_native_note "缺少原生工具 ${jobs_tool}；请安装该工具后重试，不会自动运行系统包管理器。"; return 1; }
   done
   if ! command -v shasum >/dev/null 2>&1 && ! command -v sha256sum >/dev/null 2>&1; then
@@ -197,18 +302,14 @@ jobsnetscope_install_uv() (
   trap 'rm -rf -- "$jobs_staging"' 0
   trap 'exit 130' INT
   trap 'exit 143' HUP TERM
-  jobsnetscope_download "$jobs_uv_release/$jobs_archive" "$jobs_staging/$jobs_archive" "$jobs_uv_log" || return $?
-  jobsnetscope_download "$jobs_uv_release/$jobs_archive.sha256" "$jobs_staging/checksum.sha256" "$jobs_uv_log" || return $?
+  jobsnetscope_uv_official --max-filesize 4096 --output "$jobs_staging/checksum.sha256" \
+    "$jobs_uv_release/$jobs_archive.sha256" || return $?
   IFS=' ' read -r jobs_expected jobs_unused < "$jobs_staging/checksum.sha256" || [ -n "${jobs_expected:-}" ] || return 1
   jobs_expected=$(printf '%s' "$jobs_expected" | tr '[:upper:]' '[:lower:]')
   case "$jobs_expected" in ''|*[!a-f0-9]*) jobsnetscope_native_note '发布方 SHA-256 文件格式错误，未执行下载文件。'; return 1 ;; esac
   [ "${#jobs_expected}" -eq 64 ] || { jobsnetscope_native_note '发布方 SHA-256 长度错误，未执行下载文件。'; return 1; }
-  jobs_actual=$(jobsnetscope_sha256 "$jobs_staging/$jobs_archive") || return 1
-  if [ "$jobs_actual" != "$jobs_expected" ]; then
-    jobsnetscope_native_note "SHA-256 不匹配：${jobs_archive}；未解压或执行。"
-    printf 'Checksum mismatch: expected %s, actual %s\n' "$jobs_expected" "$jobs_actual" >> "$jobs_uv_log"
-    return 1
-  fi
+  printf 'uv release: %s/%s\n' "$jobs_uv_release" "$jobs_archive" >> "$jobs_uv_log"
+  jobsnetscope_uv_fetch "$jobs_uv_version" "$jobs_archive" "$jobs_staging" "$jobs_expected" "$jobs_uv_log" || return $?
   # Extract to stdout: unrelated paths, symbolic links and archive traversal entries are never materialized.
   if ! tar -xOf "$jobs_staging/$jobs_archive" "uv-$jobs_target/uv" > "$jobs_staging/uv" 2>> "$jobs_uv_log"; then
     jobsnetscope_native_note "无法读取压缩包内已知 uv 可执行文件。日志：$jobs_uv_log"; return 1
@@ -223,7 +324,7 @@ jobsnetscope_install_uv() (
     jobsnetscope_native_note '本轮 uv 不支持私有 Python 安装所需的 --no-bin。'; return 1;
   }
   ln -- "$jobs_staging/uv" "$jobs_uv_binary" || return 1
-  printf 'Verified uv %s archive SHA256 %s\n' "$jobs_uv_version" "$jobs_actual" >> "$jobs_uv_log"
+  printf 'Verified uv %s archive SHA256 %s\n' "$jobs_uv_version" "$jobs_expected" >> "$jobs_uv_log"
   printf '%s\n' "$jobs_uv_binary"
 )
 # Prepare a private interpreter only after the single explicit repair confirmation.

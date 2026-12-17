@@ -1,4 +1,6 @@
-# `JobsCodexAccountSwitcher`
+# ChatGPT（原CodeX）账户切换工具
+
+![Language Python](https://img.shields.io/badge/language-Python-0f766e) ![Type Desktop Tool](https://img.shields.io/badge/type-Desktop%20Tool-475569)
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
@@ -27,7 +29,7 @@
 
 **最低支持系统：[Windows](https://www.microsoft.com/windows) 10 64 位（x64）。** 这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
 
-使用 [**Python**](https://www.python.org/) 和 [**PySide6**](https://doc.qt.io/qtforpython-6/) 编写的 [**macOS**](https://www.apple.com/macos/) / [**Windows**](https://www.microsoft.com/windows) 账户切换工具。通过保存、恢复 [**Codex**](https://openai.com/codex) 的文件登录缓存并重启桌面应用，减少重复浏览器授权。添加账户在独立临时 `CODEX_HOME` 中授权，不覆盖当前桌面登录文件。
+使用 [**Python**](https://www.python.org/) 和 [**PySide6**](https://doc.qt.io/qtforpython-6/) 编写的 [**macOS**](https://www.apple.com/macos/) / [**Windows**](https://www.microsoft.com/windows) 账户切换工具。适用范围限于通过 [**Google**](https://accounts.google.com/) 账户网页登录的 [**ChatGPT**](https://chatgpt.com/) 账户。通过保存、恢复 [**Codex**](https://openai.com/codex) 的文件登录缓存并重启桌面应用，减少重复浏览器授权。添加账户在独立临时 `CODEX_HOME` 中授权，不覆盖当前桌面登录文件。
 
 [**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
 
@@ -52,7 +54,9 @@ Token 上下行监控由同级 [JobsCodexTokenMonitor](../JobsCodexTokenMonitor.
 | 切换 | 关闭所选桌面应用，保存当前最新凭据，原子替换目标缓存并重启 |
 | 账户列表 | 双击切换，右键可切换、启动 Codex、更改备注或刷新。选中账户后可删除对应本地保存 |
 | 进程保护 | 关闭桌面应用前列出仍在运行的其他客户端及 PID，识别 [**VS Code**](https://code.visualstudio.com/) 的 Codex 扩展。退出相应客户端后可重新检查。写入前再次核对 |
-| 界面偏好 | 面板右上角切换主题和语言，重启恢复所选偏好。主题支持白天、黑夜和跟随系统 |
+| 使用说明 | 鼠标悬停在标题后的蓝色问号上，查看切换、授权与账户范围说明。移开即收起。键盘可用 Tab 聚焦、Esc 收起 |
+| 界面偏好 | 右上角可选跟随系统、白天、黑夜、液态玻璃和十种界面语言。重启恢复所选偏好 |
+| 下拉操作 | 菜单从按钮下沿展开，蓝底白字标出当前行。点击选项或用方向键选择后按回车确认。按 Esc 或点击其他区域可取消 |
 
 本工程是 [JobsPythonTools.py](../README.md#single-repository-management) 中的普通源码目录。源码、文档与版本由父仓统一管理，取得总仓即可获得本工具；独立运行和双端打包能力保留。忽略规则统一维护在父仓 `../.gitignore`，文档目录转换使用父仓的外置工具。
 
@@ -75,7 +79,8 @@ JobsCodexAccountSwitcher.py/
     ├── pyproject.toml
     ├── src/jobs_codex_account_switcher/
     │   ├── app.py / core.py / platforms.py
-    │   └── appearance.py / localization.py
+    │   ├── appearance.py / backdrop.py / localization.py
+    │   └── preferences.py / flags/         # 主题、语言下拉与本地国旗
     ├── scripts/
     └── tests/
 ```
@@ -84,7 +89,7 @@ JobsCodexAccountSwitcher.py/
 
 ## 三、<span id="account-operations">账户设置与操作</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-- 打开“Codex账户切换工具”，确认 Codex 数据目录与桌面程序路径。优先使用已保存的目录，其次读取 `CODEX_HOME`，最后使用当前用户的 `.codex`。已失效的打包验收临时路径会在启动时清除。修改后的目录在成功保存账户或完成切换并请求启动后保存。MacOS 按 Bundle ID 发现应用，兼容桌面应用更名为 `ChatGPT.app`。Windows 提供候选安装路径和手动选择 EXE。
+- 打开“ChatGPT（原CodeX）账户切换工具”，确认 Codex 数据目录与桌面程序路径。优先使用已保存的目录，其次读取 `CODEX_HOME`，最后使用当前用户的 `.codex`。已失效的打包验收临时路径会在启动时清除。修改后的目录在成功保存账户或完成切换并请求启动后保存。MacOS 按 Bundle ID 发现应用，兼容桌面应用更名为 `ChatGPT.app`。Windows 提供候选安装路径和手动选择 EXE。
 
 - 免口令账户库默认自动打开。已加密时，点击“打开 / 解锁账户库”并输入原口令。库已打开时点击同一按钮会刷新账户列表和当前缓存标记，状态区会确认刷新结果。需要加密时勾选“启用口令保护”，设置并确认至少 12 字符的口令。解锁后可取消勾选关闭保护，已有账户会保留。口令不保存，忘记后无法解密已有加密库。关闭保护后，账户凭据以明文保存。请勿将账户库或真实登录文件提交到 Git。
 
@@ -94,7 +99,7 @@ JobsCodexAccountSwitcher.py/
 
 - 双击目标账户，或右键选择“切换账户并启动 Codex”。如果出现“以下客户端仍在运行”，先保存工作，完全退出列出的客户端，再点“重新检查”。切换器保留目标选择，点“取消”或按 Esc 可返回列表。
 
-- 检查通过后，点击“是”才会关闭所选应用、切换缓存并重启。正常退出失败时会终止该应用残留进程，运行中的任务会中断，请先保存工作。启动失败可调整应用路径后点击右键菜单的“启动 Codex”。“启动 Codex”直接打开所选桌面应用，使用当前登录缓存。
+- 检查通过后，默认选中蓝色的“否”，按回车或 Esc 均可取消。点击红色的“是”才会关闭所选应用、切换缓存并重启。正常退出失败时会终止该应用残留进程，运行中的任务会中断，请先保存工作。启动失败可调整应用路径后点击右键菜单的“启动 Codex”。“启动 Codex”直接打开所选桌面应用，使用当前登录缓存。
 
 - 在桌面应用检查目标邮箱和工作区，并正常发起任务。需要切回时，再双击原账户。
 
@@ -102,7 +107,7 @@ JobsCodexAccountSwitcher.py/
 
 在账户列表中右键目标账户，选择“更改备注”。输入框预填原备注，确定后立即保存并保持选中。备注为 1～80 个字符，必须唯一。账户行及列表空白处的右键菜单均提供“刷新缓存状态”。空列表可点“重新加载”。列表可滚动。选中账户后，“删除选中账户的本地保存”才可点击，确认后删除账户库内的保存。
 
-面板右上角提供主题和语言。主题默认跟随系统，可切换白天或黑夜。语言默认简体中文，还支持繁体中文、藏文、英语、日语、法语、西班牙语、德语、俄语和韩语，切换立即生效。重启后恢复已保存的主题与语言。
+面板右上角提供主题和语言。主题默认跟随系统。白天和黑夜固定明暗，液态玻璃随系统切换明暗，浅色用青蓝与淡紫渐变，深色用深蓝与靛紫渐变。圆角输入框、列表和按钮透出底色，切回白天或黑夜恢复原有控件。MacOS 在支持的版本使用原生玻璃或毛玻璃。Windows 11 在支持的版本使用系统窗口材质，内容区保持不透明。开启减少透明度或增强对比度时保留不透明底色。缺少原生材质时由 Qt 在不透明底色上绘制。语言默认简体中文，还支持繁体中文、藏文、英语、日语、法语、西班牙语、德语、俄语和韩语，切换立即生效。重启后恢复已保存的主题与语言。
 
 MacOS 上两种启动入口均通过系统 `/usr/bin/open` 打开所选应用。启动时清除切换器进程继承的区域设置环境变量，Codex 使用自身和系统的语言偏好。
 
@@ -166,7 +171,7 @@ Windows 构建输出与日志统一 UTF-8，仅设置当前构建进程及子进
 ## 五、<span id="data-recovery">数据、日志与恢复</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 - `accounts.enc`：系统应用数据目录 `Jobs/CodexAccountSwitcher` 中的账户库，保留原位置与格式。免口令时为明文，开启口令后加密；忘记口令无法解密。重新打包与功能拆分不迁移或清空账户数据。
-- [**Qt**](https://www.qt.io/) `QSettings` 保存主题、语言、数据目录和应用路径，口令只在本次解锁时使用。
+- [**Qt**](https://www.qt.io/) `QSettings` 保存主题、语言、数据目录和应用路径，口令只在本次解锁时使用。显示名与内部标识分开，程序文件名和数据目录仍沿用原名。
 - 构建日志：系统临时目录中的 `JobsCodexAccountSwitcher-build.log`；终端显示依赖与构建进度。
 - `enroll-*` 临时授权目录：正常完成或取消后删除。崩溃后确认工具退出再人工清理；删除本地文件不会撤销服务器授权。
 - 实例与操作锁：`instance.lock` 和所选 Codex 目录中的 `.jobs-account-switch.lock`；确认无相关进程后再处理异常残留，不能并发切换时删锁。

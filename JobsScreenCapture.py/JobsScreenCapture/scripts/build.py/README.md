@@ -12,6 +12,8 @@ MacOS 在当前机器生成 APP／DMG，WindowsOS 在当前机器生成 EXE 目�
 
 ## 一、<span id="run">运行与产物</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+仅在需要补齐依赖时选择下载源。已有源、代理或离线配置由 `pip` 处理。自动选源时，仅中国大陆出口优先测速清华镜像，慢速或失败时再测 [**PyPI**](https://pypi.org/)。境外和地区未知时只测官方源。
+
 - 可用外层 [平台打包入口](../../../README.md#package)，或在支持的系统用 Python 3.11 至 3.14 直接执行同目录的 `build.py`。直接执行时同样需要回车确认。
 - 构建器检查 Qt Widgets／Multimedia、PyAV、PyInstaller 和本机系统音频后端。兼容环境直接复用，缺失依赖得到确认后安装到内层 `.venv`。
 - 只有 [PyInstaller 配置](../../JobsScreenCapture.spec) 生成的真实 APP／EXE 通过冻结进程图形与 MP4 编解码自检，才发布第一层快捷入口。MacOS 另外检查签名与 DMG 校验和，WindowsOS 检查 EXE 文件头与 ZIP 完整性。

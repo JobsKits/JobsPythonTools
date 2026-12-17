@@ -23,6 +23,8 @@
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与依赖 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
+仅在需要补齐依赖时选择下载源。已有源、代理或离线配置由 `pip` 处理。自动选源时，仅中国大陆出口优先测速清华镜像，慢速或失败时再测 [**PyPI**](https://pypi.org/)。境外和地区未知时只测官方源。
+
 需要 [**Python**](https://www.python.org/) 3.11+、[**PySide6**](https://doc.qt.io/qtforpython-6/) 6.8 至 7 之前、PyInstaller 6.10 至 7 之前。MacOS 还使用系统 `hdiutil` / `open`；Windows 使用系统 PowerShell / Explorer。
 
 ```shell

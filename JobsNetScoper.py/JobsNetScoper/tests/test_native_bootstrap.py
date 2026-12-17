@@ -40,7 +40,7 @@ class NativeBootstrapTests(unittest.TestCase):
         self.root.mkdir()
         self.bin = self.root / "bin"
         self.bin.mkdir()
-        for name in ("tar", "gzip", "tr", "cat", "mkdir", "mktemp", "mv", "ln", "grep", "rm", "chmod", "date", "shasum", "sha256sum"):
+        for name in ("tar", "gzip", "tr", "od", "awk", "cat", "mkdir", "mktemp", "mv", "ln", "grep", "rm", "chmod", "date", "shasum", "sha256sum"):
             found = shutil.which(name)
             if found:
                 (self.bin / name).symlink_to(found)
@@ -84,17 +84,25 @@ class NativeBootstrapTests(unittest.TestCase):
             "a=sys.argv[1:]; url=a[-1]; output=Path(a[a.index('--output')+1])\n"
             "with open(os.environ['TEST_COMMAND_LOG'],'a',encoding='utf-8') as f: f.write(json.dumps({'tool':'curl','args':a})+'\\n')\n"
             "if os.environ.get('TEST_CURL_FAIL'): print('curl: (60) SSL certificate problem: fixture issuer',file=sys.stderr); raise SystemExit(60)\n"
+            "if url.endswith('/cdn-cgi/trace'): print(os.environ.get('TEST_TRACE','loc=US')); raise SystemExit(0)\n"
             "if url.endswith('/releases/latest'): print('https://github.com/astral-sh/uv/releases/tag/' + os.environ.get('TEST_TAG','0.13.10'),end=''); raise SystemExit(0)\n"
             "source=Path(os.environ['TEST_ARCHIVE'])\n"
+            "if '--range' in a:\n"
+            " sample=source.read_bytes()[:65536]; output.write_bytes(sample)\n"
+            " Path(a[a.index('--dump-header')+1]).write_text(f'HTTP/2 206\\ncontent-range: bytes 0-65535/{source.stat().st_size}\\n')\n"
+            " print('206 65536 0.1 450000'); raise SystemExit(0)\n"
             "if url.endswith('.sha256'):\n"
             " digest='0'*64 if os.environ.get('TEST_BAD_SHA') else hashlib.sha256(source.read_bytes()).hexdigest()\n"
             " output.write_text(digest+'  release.tar.gz\\n')\n"
+            "elif os.environ.get('TEST_BAD_MIRROR') and '.cn/' in url: output.write_bytes(b'wrong archive')\n"
+            "elif os.environ.get('TEST_SLOW') and '--http1.1' not in a: raise SystemExit(28)\n"
+            "elif os.environ.get('TEST_CANCEL'): raise SystemExit(130)\n"
             "else: shutil.copyfile(source,output)\n",
             encoding="utf-8",
         )
         self.write_executable(self.bin / "curl", self.wrapper(downloader))
         self.env = os.environ.copy()
-        self.env.update({"PATH": str(self.bin), "XDG_CACHE_HOME": str(self.root / "cache"),
+        self.env.update({"HOME": str(self.root), "JOBS_DOWNLOAD_REGION": "US", "PATH": str(self.bin), "XDG_CACHE_HOME": str(self.root / "cache"),
                          "TEST_COMMAND_LOG": str(self.records), "TEST_ARCHIVE": str(self.archive),
                          "TEST_PYTHON_WRAPPER": self.wrapper(self.python_recorder), "TERM": "dumb"})
         for key in ("PYTHONPATH", "PYTHONHOME", "JOBSNETSCOPE_INSTALL_APPROVED", "JOBSNETSCOPE_UV"):
@@ -115,6 +123,9 @@ class NativeBootstrapTests(unittest.TestCase):
             info = tarfile.TarInfo(member)
             info.size, info.mode = len(payload), 0o755
             archive.addfile(info, io.BytesIO(payload))
+            padding = tarfile.TarInfo("fixture-sample")
+            padding.size = 70000
+            archive.addfile(padding, io.BytesIO(os.urandom(padding.size)))
 
     def calls(self, tool=None):
         lines = [json.loads(line) for line in self.records.read_text().splitlines()] if self.records.exists() else []
@@ -173,7 +184,8 @@ class NativeBootstrapTests(unittest.TestCase):
         self.assertEqual(3, len(urls))
         self.assertTrue(urls[0].endswith("/releases/latest"))
         self.assertIn("/download/0.13.10/", urls[1])
-        self.assertEqual(urls[1] + ".sha256", urls[2])
+        self.assertEqual(urls[2] + ".sha256", urls[1])
+        self.assertIn("--speed-limit", self.calls("curl")[-1]["args"])
         install = next(call["args"] for call in self.calls("uv") if call["args"][:3] == ["python", "install", "3.13"])
         self.assertIn("--no-bin", install)
         self.assertIn("--no-config", install)
@@ -195,6 +207,28 @@ class NativeBootstrapTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls("curl"), [])
         self.assertNotIn("直接回车安装", result.stderr)
+
+    def test_mainland_mirror_uses_official_hash_then_falls_back_on_bad_data(self):
+        result = self.run_helper(answer="\n", environment={"JOBS_DOWNLOAD_REGION": "", "TEST_TRACE": "loc=CN",
+                                                          "TEST_BAD_MIRROR": "1"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        urls = [c["args"][-1] for c in self.calls("curl")]
+        self.assertTrue(urls[1].startswith("https://github.com/") and urls[1].endswith(".sha256"))
+        self.assertEqual(2, len([url for url in urls if ".sdu.edu.cn/" in url]))
+        self.assertEqual(urls[-1] + ".sha256", urls[1])
+
+    def test_unknown_region_slow_transfer_changes_transport_without_mainland(self):
+        result = self.run_helper(answer="\n", environment={"JOBS_DOWNLOAD_REGION": "", "TEST_TRACE": "loc=CN\nloc=HK",
+                                                          "TEST_SLOW": "1"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any(".cn/" in call["args"][-1] for call in self.calls("curl")))
+        self.assertIn("--http1.1", self.calls("curl")[-1]["args"])
+
+    def test_cancelled_transfer_does_not_retry(self):
+        result = self.run_helper(answer="\n", environment={"TEST_CANCEL": "1"})
+        self.assertEqual(result.returncode, 130, result.stderr)
+        self.assertEqual(3, len(self.calls("curl")))
+        self.assertEqual([], self.calls("uv"))
 
     def test_checksum_mismatch_never_executes_uv(self):
         result = self.run_helper(answer="\n", environment={"TEST_BAD_SHA": "1"})

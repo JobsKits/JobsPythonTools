@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "jobs-codex-account-switcher"
 version = "0.2.0"
-description = "Jobs Codex 桌面账户切换器"
+description = "ChatGPT（原CodeX）账户切换工具"
 requires-python = ">=3.11"
 dependencies = ["PySide6>=6.8,<7", "cryptography>=43", "psutil>=6"]
 
@@ -17,3 +17,6 @@ jobs-codex-account-switcher = "jobs_codex_account_switcher.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+jobs_codex_account_switcher = ["flags/*.svg", "flags/FLAG_ASSETS.md", "flags/LICENSE"]

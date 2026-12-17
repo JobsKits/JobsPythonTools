@@ -106,7 +106,7 @@ set "JOBS_CAPTURE_RESULT=1"
 goto finish
 
 :install_failed
->&2 echo WinGet failed with exit code %JOBS_CAPTURE_RESULT%. The builder was not started.
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$n=$env:JOBS_CAPTURE_RESULT; $color=if($n -eq '0'){'Green'}else{'Red'}; if([Console]::IsOutputRedirected -or (Test-Path Env:NO_COLOR) -or $env:PLAIN_OUTPUT -eq '1' -or $env:TERM -eq 'dumb'){Write-Host ('WinGet failed with exit code '+$n+'. The builder was not started.')}else{Write-Host 'WinGet failed with exit code ' -NoNewline; Write-Host $n -ForegroundColor $color -NoNewline; Write-Host '. The builder was not started.'}" 1>&2 || echo WinGet failed with exit code %JOBS_CAPTURE_RESULT%. The builder was not started. 1>&2
 goto finish
 
 :finish

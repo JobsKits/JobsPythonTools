@@ -86,7 +86,7 @@ if errorlevel 1 exit /b 1
 "%VENV_PYTHON%" -c "import PySide6.QtWidgets, PyInstaller, macholib, lief, r2pipe, jinja2, rich" >nul 2>nul
 if errorlevel 1 (
   call :confirm_required_install "Missing project dependencies" || exit /b 1
-  "%VENV_PYTHON%" -m pip install -r requirements.txt || exit /b 1
+  "%VENV_PYTHON%" -I -B "%~dp0jobs_pip.py\jobs_pip.py" --confirmed -r requirements.txt || exit /b 1
   "%VENV_PYTHON%" -c "import PySide6.QtWidgets, PyInstaller, macholib, lief, r2pipe, jinja2, rich" || exit /b 1
 )
 exit /b 0

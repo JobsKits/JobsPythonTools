@@ -664,9 +664,12 @@ if __name__ == "__main__":
 
 import os
 from pathlib import Path
+import runpy
+from types import SimpleNamespace
 import unittest
 
-import test_embedded_homebrew as _brew_fixture
+_fixture_file = Path(__file__).resolve().parents[1] / 'test_embedded_homebrew.py' / 'test_embedded_homebrew.py'
+_brew_fixture = SimpleNamespace(**runpy.run_path(str(_fixture_file)))
 
 
 RAW_URL = 'https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh'
@@ -694,18 +697,26 @@ class HomebrewDownloadTests(unittest.TestCase):
         self._write_executable(self.mockbin / 'sleep', r'''#!/bin/zsh
 print -r -- "sleep:$*" >> "$MOCK_LOG"
 ''')
-        self._write_executable(self.mockbin / 'curl', r'''#!/bin/zsh
+        self._write_executable(self.mockbin / 'curl', _brew_fixture.REGIONAL_CURL + r'''
 print -r -- "curl-args:$*" >> "$MOCK_LOG"
 destination=''
 source_url=''
+write_out=0
 while (( $# )); do
   case "$1" in
     -o) destination="$2"; shift 2 ;;
+    -w|--write-out) write_out=1; shift 2 ;;
     https://*) source_url="$1"; shift ;;
     *) shift ;;
   esac
 done
 case "$source_url" in
+  https://mirrors.ustc.edu.cn/misc/brew-install.sh)
+    kind=mirror
+    codes_string="${MOCK_MIRROR_CODES:-0}"
+    http_string=200
+    payload="${MOCK_MIRROR_BODY:-$MOCK_INSTALLER}"
+    ;;
   */install/HEAD/install.sh)
     kind=raw
     codes_string="${MOCK_RAW_CODES:-0}"
@@ -749,7 +760,7 @@ elif [[ "$kind" == release ]]; then
 else
   cp "$payload" "$destination" || exit 98
 fi
-printf '%s' "$http_code"
+(( ! write_out )) || printf '%s' "$http_code"
 exit "$result"
 ''')
 
@@ -776,6 +787,7 @@ exit "$result"
         self.assertFalse((self.home / '.zprofile').exists())
         self.assertFalse((self.root / 'system').exists())
         self.assertEqual(list(self.root.glob('jobs-homebrew-install.*')), [])
+        self.assertEqual(list(self.root.glob('jobs-installer.*')), [])
 
     def test_transient_curl_errors_continue_beyond_old_limit_until_success(self):
         for curl_code in (5, 6, 7, 18, 28, 35, 52, 55, 56):
@@ -847,40 +859,84 @@ exit "$result"
         )
         self.assertEqual(code, 0, output)
         self.assertIn('BUSINESS_REACHED', output)
-        self.assertEqual(len(self.curl_calls('raw')), 3)
+        self.assertEqual(len(self.curl_calls('raw')), 1)
+        self.assertEqual(len(self.curl_calls('mirror')), 0)
         self.assertEqual(len(self.curl_calls('api')), 1)
         self.assertEqual(self.calls().count('installer:'), 1)
-        self.assertLess(self.calls().index('curl:raw:3:'), self.calls().index('curl:api:1:'))
         arguments = [line for line in self.calls().splitlines() if line.startswith('curl-args:')]
-        for line in arguments[:3]:
-            self.assertIn(RAW_URL, line)
-            self.assertNotIn('Accept:', line)
-        self.assertIn(API_URL, arguments[3])
-        self.assertIn('-H Accept: application/vnd.github.raw+json', arguments[3])
+        self.assertIn(RAW_URL, arguments[0])
+        self.assertNotIn('Accept:', arguments[0])
+        self.assertIn('--speed-limit 8192 --speed-time 6', arguments[0])
+        self.assertEqual(len(arguments), 2)
+        self.assertIn(API_URL, arguments[1])
+        self.assertIn('-H Accept: application/vnd.github.raw+json', arguments[1])
         self.assertNotIn('git:', self.calls())
         self.assertNotIn('SUDO_TRAP', self.calls())
         self.assertFalse((self.home / '.local/homebrew').exists())
         self.assertEqual(list(self.root.glob('jobs-homebrew-install.*')), [])
+        self.assertEqual(list(self.root.glob('jobs-installer.*')), [])
+
+    def test_unknown_location_uses_only_official_installer_endpoints(self):
+        result = self.run_pipe('jobs_brew_install_system', {'MOCK_LOCATION': 'XX', 'MOCK_RAW_CODES': '35'})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(len(self.curl_calls('raw')), 1)
+        self.assertEqual(len(self.curl_calls('api')), 1)
+        self.assertEqual(len(self.curl_calls('mirror')), 0)
+
+    def test_cn_installer_is_verified_before_execution(self):
+        result = self.run_pipe('jobs_brew_install_system', {'MOCK_LOCATION': 'CN'})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(self.calls().index('curl:mirror:'), self.calls().index('curl:api:'))
+        self.assertNotIn('curl:raw:', self.calls())
+        self.assertIn('已通过官方内容核对', result.stderr)
+        self.assertEqual(self.calls().count('installer:'), 1)
+
+    def test_different_mirror_body_never_runs(self):
+        body = self.root / 'mirror.sh'
+        body.write_text('#!/bin/bash\nprintf SHOULD_NOT_RUN >> "$MOCK_LOG"\n')
+        result = self.run_pipe('jobs_brew_install_system', {'MOCK_LOCATION': 'CN', 'MOCK_MIRROR_BODY': str(body)})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('已通过官方内容核对', result.stderr)
+        self.assertNotIn('SHOULD_NOT_RUN', self.calls())
+        self.assertEqual(self.calls().count('installer:'), 1)
+
+    def test_cancel_mirror_stops_before_official_fallback(self):
+        result = self.run_pipe('jobs_brew_install_system', {'MOCK_LOCATION': 'CN', 'MOCK_MIRROR_CODES': '130'})
+        self.assertEqual(result.returncode, 130, result.stderr)
+        self.assertEqual(len(self.curl_calls('mirror')), 1)
+        self.assertNotIn('curl:api:', self.calls())
+        self.assertNotIn('curl:raw:', self.calls())
+        self.assert_no_installation()
+
+    @unittest.skipUnless(Path('/usr/bin/jq').is_file(), '标签校验需要 jq')
+    def test_cn_user_git_fetch_pins_official_revision_and_preserves_origin(self):
+        code, output = self.run_tty('jobs_brew_install_or_exit', env={'MOCK_LOCATION': 'CN'})
+        self.assertEqual(code, 0, output)
+        self.assertIn('curl:ref', self.calls())
+        self.assertIn('remote add origin https://github.com/Homebrew/brew.git', self.calls())
+        self.assertIn('https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git ' + 'a' * 40, self.calls())
+        self.assertNotIn('SUDO_TRAP', self.calls())
 
     def test_outage_continues_then_cancel_preserves_code_and_cleans_temporary_file(self):
         result = self.run_pipe(
             'jobs_brew_install_system',
-            {'MOCK_RAW_CODES': '35 35 35 130', 'MOCK_API_CODES': '35',
+            {'MOCK_RAW_CODES': '35 35 35 35 35 130', 'MOCK_API_CODES': '35',
              'MOCK_RAW_HTTP': '000', 'MOCK_API_HTTP': '000'},
         )
         self.assertEqual(result.returncode, 130, result.stdout + result.stderr)
-        self.assertEqual(len(self.curl_calls('raw')), 4)
-        self.assertEqual(len(self.curl_calls('api')), 3)
+        # 区域入口已用两次 raw 和一次 API，随后原下载器完整重试一轮再取消。
+        self.assertEqual(len(self.curl_calls('raw')), 6)
+        self.assertEqual(len(self.curl_calls('api')), 4)
         self.assertIn('系统目录安装器下载失败（curl 退出码 130）', result.stderr)
         self.assert_no_installation()
 
     def test_outage_cancellation_stops_outer_business_without_user_fallback(self):
         code, output = self.run_tty(
             'jobs_brew_install_or_exit; print -r -- BUSINESS_REACHED', b'YES\n',
-            {'MOCK_RAW_CODES': '35 35 35 130', 'MOCK_API_CODES': '35'},
+            {'MOCK_RAW_CODES': '35 35 35 35 35 130', 'MOCK_API_CODES': '35'},
         )
         self.assertEqual(code, 130, output)
-        self.assertIn('curl 退出码 130', output)
+        self.assertIn('curl 退出码 \x1b[1;31m130\x1b[0m', output)
         self.assertNotIn('BUSINESS_REACHED', output)
         self.assert_no_installation()
 
@@ -910,14 +966,18 @@ exit "$result"
                 self.assert_no_installation()
 
     def test_invalid_successful_raw_response_stops_without_api_or_execution(self):
-        body = self.root / 'raw-invalid.response'
-        body.write_text('#!/bin/bash\nprintf "SHOULD_NOT_RUN\\n" >> "$MOCK_LOG"\nif\n')
-        result = self.run_pipe('jobs_brew_install_system', {'MOCK_RAW_BODY': str(body)})
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertEqual(len(self.curl_calls('raw')), 1)
-        self.assertEqual(len(self.curl_calls('api')), 0)
-        self.assertNotIn('SHOULD_NOT_RUN', self.calls())
-        self.assert_no_installation()
+        for payload in ('', '#!/bin/bash\nprintf "SHOULD_NOT_RUN\\n" >> "$MOCK_LOG"\nif\n'):
+            with self.subTest(empty=not payload):
+                self.reset_calls()
+                body = self.root / 'raw-invalid.response'
+                body.write_text(payload)
+                result = self.run_pipe('jobs_brew_install_system', {'MOCK_RAW_BODY': str(body)})
+                self.assertEqual(result.returncode, 65, result.stdout + result.stderr)
+                self.assertEqual(len(self.curl_calls('raw')), 1)
+                self.assertEqual(len(self.curl_calls('api')), 0)
+                self.assertEqual(len(self.curl_calls('mirror')), 0)
+                self.assertNotIn('SHOULD_NOT_RUN', self.calls())
+                self.assert_no_installation()
 
     def test_installer_failure_is_not_retried_or_confused_with_download_failure(self):
         code, output = self.run_tty(
@@ -928,13 +988,14 @@ exit "$result"
         self.assertEqual(len(self.curl_calls('raw')), 1)
         self.assertEqual(len(self.curl_calls('api')), 0)
         self.assertEqual(self.calls().count('installer:'), 1)
-        self.assertIn('系统目录安装失败（退出码 23）', output)
+        self.assertIn('系统目录安装失败（退出码 \x1b[1;31m23\x1b[0m）', output)
         self.assertNotIn('下载失败', output)
         self.assertNotIn('BUSINESS_REACHED', output)
         self.assertNotIn('git:', self.calls())
         self.assertFalse((self.home / '.local/homebrew').exists())
         self.assertFalse((self.home / '.zprofile').exists())
         self.assertEqual(list(self.root.glob('jobs-homebrew-install.*')), [])
+        self.assertEqual(list(self.root.glob('jobs-installer.*')), [])
 
     def test_user_release_continues_until_cancel_without_unrelated_sources(self):
         code, output = self.run_tty(
@@ -1032,6 +1093,8 @@ exit "$result"
         )
         self.assertEqual(code, 0, output)
         self.assertEqual((self.root / 'git-fetch.count').read_text().strip(), '5')
+        self.assertNotIn('mirrors.', self.calls())
+        self.assertNotIn('curl:ref', self.calls())
         self.assertEqual(self.calls().count(':init --quiet '), 1)
         self.assertEqual(self.calls().count(' checkout -b stable'), 1)
         self.assertEqual(output.count('BUSINESS_REACHED'), 1)

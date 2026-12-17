@@ -32,6 +32,8 @@ LANFileServer 的项目内启动入口，保留日常 GUI 启动及本平台打�
 
 ## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、依赖与产物边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
+环境检查发现依赖缺失且用户确认后，[本包 pip 助手](./jobs_pip.py/README.md) 按出口地区和实测速度选择 PyPI 官方源或清华镜像。显式索引、代理和离线配置保持原样。安装成功后仍按原入口复检。
+
 完整工程复制或改名后由脚本实际位置定位项目、requirements、虚拟环境与构建辅助模块。输出层不因增加同名包装目录而改变；环境或构建失败保留日志并停止下游。
 
 Windows 入口仅在 Windows 执行业务；本轮没有运行真实依赖安装或生成 EXE。MacOS 入口完成对应语法检查；路径／隔离夹具与真实 GUI、系统权限、跨机打包分别验收。

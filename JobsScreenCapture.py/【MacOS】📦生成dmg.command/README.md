@@ -38,4 +38,6 @@ JOBS_SCREEN_CAPTURE_MAC_SIGNING_IDENTITY='证书指纹或唯一全名' ./【MacO
 
 本机开发可使用 `Apple Development`。首次改用证书签名时，按照系统提示为这个成品授权。以后重建时沿用同一身份与应用 Bundle ID。[Apple 关于签名标识与版本更新的说明](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)
 
+Homebrew 下载按当前公网出口选源。仅中国大陆出口优先测试清华和中科大镜像。境外和地区未知时只测官方线路，低速或失败重试也不访问大陆镜像。跳过更新且无需下载时不探测。保留用户显式源，不改全局配置。 交互终端的退出码零绿、非零红，日志为纯文本。
+
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

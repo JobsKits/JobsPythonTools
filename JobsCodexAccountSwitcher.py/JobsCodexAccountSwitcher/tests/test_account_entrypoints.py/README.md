@@ -18,7 +18,7 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-该文件保存本工具的回归用例，按现有隔离夹具核对行为与失败状态。
+用隔离目录核对启动参数、帮助中的完整应用名称、已退役的监控入口和异常退出状态。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与调用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
