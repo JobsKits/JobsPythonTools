@@ -2,7 +2,22 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、原始需求](#jobs-toc-heading-2)
+- [二、需求追溯与状态流程](#jobs-toc-heading-3)
+- [三、技术评审与权限](#jobs-toc-heading-4)
+- [四、三级验收与可运行测试](#acceptance)
+- [五、交付、升级与卸载](#jobs-toc-heading-6)
+- [六、不确定项与待补字段](#jobs-toc-heading-7)
+- [七、官方依据与确认记录](#jobs-toc-heading-8)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
@@ -16,7 +31,7 @@
 | 开发及验收负责人 |  |
 | 发布版本／渠道 |  |
 
-## 一、原始需求 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、原始需求 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 以下原文保留用户给出的顺序及资料路径；这些绝对路径只是来源记录，软件运行不依赖它们。
 
@@ -31,7 +46,7 @@ MacOS/WindowsOS都有一个迫切的需求，你需要用Python来写一个双�
 7、功能不可用那么分享按钮也不可用（分享按钮需要在显眼处圆圈形状，开关都要有不同的图，这个按钮就只要背景图就行）
 ```
 
-## 二、需求追溯与状态流程 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、需求追溯与状态流程 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 需求 | 实现与验收方向 | 已确认来源 |
 | --- | --- | --- |
@@ -45,7 +60,7 @@ MacOS/WindowsOS都有一个迫切的需求，你需要用Python来写一个双�
 
 状态主流程：检测 → 可用关闭／不可用／未知 → 用户开启 → 系统操作进行中 → 复核真实开启 → 用户停止 → 复核真实关闭。硬件热插拔、网络断开、拒绝授权、超时、原生接口失败都重新进入检测。已开启时即使上游消失，仍保留停止能力；无法确认系统状态不反馈成功。
 
-## 三、技术评审与权限 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、技术评审与权限 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 项目 | 当前方案及依据 |
 | --- | --- |
@@ -83,7 +98,7 @@ MacOS/WindowsOS都有一个迫切的需求，你需要用Python来写一个双�
 
 可运行检查入口见 [工程 README](../../JobsHotspot/README.md)。基础可运行要求主流程和关键错误闭环；可商用另需实际兼容矩阵、权限、完整回归及支持责任；工业化另需长期运行、断线恢复、跨机分发及可维护证据。构建、GUI 冒烟、真实系统开关、客户端传输、签名发布分别记录，不互相替代。
 
-## 五、交付、升级与卸载 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-6" data-jobs-toc="v2">五、交付、升级与卸载 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 交付项 | 入口／行为 |
 | --- | --- |
@@ -98,7 +113,7 @@ MacOS/WindowsOS都有一个迫切的需求，你需要用Python来写一个双�
 
 无服务器部署、数据库、URL、内网穿透或远端自动化任务，不制造对应的空工程及服务脚本。
 
-## 六、不确定项与待补字段 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-7" data-jobs-toc="v2">六、不确定项与待补字段 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | Q 编号 | 有依据的不确定项 | 用户结论 |
 | --- | --- | --- |
@@ -113,7 +128,7 @@ MacOS/WindowsOS都有一个迫切的需求，你需要用Python来写一个双�
 | 排期／预算／验收负责人 |  |
 | 长期支持、响应时段与发布渠道 |  |
 
-## 七、官方依据与确认记录 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-8" data-jobs-toc="v2">七、官方依据与确认记录 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 核验日期：2026-11-05。用户原文及既有热点笔记提供功能来源；系统技术事实不作为用户偏好记录。
 

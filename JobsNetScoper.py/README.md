@@ -4,16 +4,40 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
 
-## 接入拓扑与设备资料
+- [接入拓扑与设备资料](#jobs-toc-heading-1)
+- [2.0.6 窗口与抓包诊断](#jobs-toc-heading-2)
+- [主题与语言选择](#jobs-toc-heading-3)
+- [扫描、连接与画布功能](#jobs-toc-heading-4)
+- [已有功能](#jobs-toc-heading-5)
+  - [延续 2.0.1 的环境体检与自动补齐](#jobs-toc-heading-6)
+- [快速启动](#jobs-toc-heading-7)
+  - [手动安装完整依赖](#jobs-toc-heading-8)
+- [GUI 功能](#jobs-toc-heading-9)
+  - [语言选择与翻译范围](#jobs-toc-heading-10)
+- [图标与拓扑的含义](#jobs-toc-heading-11)
+- [报告与数据目录](#jobs-toc-heading-12)
+- [可移动 Python 单文件包](#jobs-toc-heading-13)
+- [保留的命令行功能](#jobs-toc-heading-14)
+- [Windows EXE / macOS APP 与 DMG](#jobs-toc-heading-15)
+- [源码与验证](#jobs-toc-heading-16)
+- [官方参考与许可](#jobs-toc-heading-17)
+
+</details>
+<!-- jobs-toc:end -->
+
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">接入拓扑与设备资料</span><!-- jobs-toc:heading-end -->
 
 - 在「接入拓扑」将报告里的光猫、路由器或 AirPort Time Capsule 标为接入设备，再按管理端设备名单或自己已确认的接线为终端指定接入点。界面按接入点分组，显示各节点已确认的终端数。未指定归属的设备集中显示。
 - 同一 IP 网段只用于逻辑视图。它不能确定终端接入了哪台设备。手动确认的关系在接入视图注明来源。
 - 设备清单、详情与连接弹窗显示系统版本及来源。详情和弹窗还显示可用的主机名、MAC 与设备通告型号。本机版本由系统读取，远端缺少证据时显示「未识别」，也可按设备上的版本手动标注。
 - 双击当前本机节点打开系统文件管理器的根目录。双击远端设备打开无系统标题栏的连接弹窗，标题放在内容区，底部「关闭」与 Esc 均可关闭。
 
-## 2.0.6 窗口与抓包诊断
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">2.0.6 窗口与抓包诊断</span><!-- jobs-toc:heading-end -->
 
 - 原生标题栏显示 JobsNetScoper。顶栏的模式、主题和语言保持同一行，跟随系统时优先使用 macOS 的首选语言。
 - 「数据与工具」每行两个入口。「导入报告」读取已有 JSON，「查看报告」打开当前 HTML，「导出」仍提供完整报告及拓扑图片。
@@ -22,7 +46,7 @@
 
 [功能资产盘点](./项目相关报告/JobsNetScoper功能资产盘点.md) · [macOS 抓包权限与邻居缓存](docs/macOS抓包权限.md)
 
-## 主题与语言选择
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">主题与语言选择</span><!-- jobs-toc:heading-end -->
 
 - 两组选择面板都从按钮下方展开，打开与关闭使用卷帘式动画。
 - 主题三项“跟随系统、白天、黑夜”一次显示完整；按钮按主题文字单独计算宽度。
@@ -32,7 +56,7 @@
 
 [主题与语言下拉说明](docs/2.0.5主题与语言下拉.md)
 
-## 扫描、连接与画布功能
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">扫描、连接与画布功能</span><!-- jobs-toc:heading-end -->
 
 - 顶栏按实际文字度量适配长译文，主题和语言保持同一行。
 - 左上角图标改为**鼠标悬停时顺时针旋转，离开立即停在当前角度**，再移入继续。
@@ -42,7 +66,7 @@
 
 [2.0.4 更新与使用说明](docs/2.0.4更新说明.md) · [扫描、嗅探与设备连接](docs/扫描嗅探与设备连接.md)
 
-## 已有功能
+## <span id="jobs-toc-heading-5" data-jobs-toc="v2">已有功能</span><!-- jobs-toc:heading-end -->
 
 
 应用名为 **JobsNetScoper**，主窗口显示原生标题和系统按钮。主要功能如下。
@@ -56,7 +80,7 @@
 
 [完整 2.0.3 更新说明](docs/2.0.3更新说明.md) · [macOS 抓包权限](docs/macOS抓包权限.md) · [画布手势](docs/画布手势.md)
 
-### 延续 2.0.1 的环境体检与自动补齐
+### <span id="jobs-toc-heading-6" data-jobs-toc="v2">延续 2.0.1 的环境体检与自动补齐</span><!-- jobs-toc:heading-end -->
 
 启动和打包先完成环境体检，识别 Python 版本与架构，寻找兼容环境，按需补装独立 Python 和依赖，再实际初始化 Qt 并渲染 SVG。环境通过后进入构建确认。PySide6 6.10.3 使用兼容的 CPython 3.10–3.14；升级请使用完整项目和本机构建入口。
 
@@ -66,7 +90,7 @@
 
 ![真实 GUI 窗口，合成演示数据](docs/GUI-light.png)
 
-## 快速启动
+## <span id="jobs-toc-heading-7" data-jobs-toc="v2">快速启动</span><!-- jobs-toc:heading-end -->
 
 GUI 使用 **64 位标准 CPython 3.10–3.14**、**PySide6 6.10.3** 和 **Scapy 2.x（≥2.6）**。平台入口可在缺少兼容 Python 时准备本应用独立的 Python 3.13；需要补齐 uv 时，先复用健康工具，缺失才查询官方稳定发布并保留同一发布的 SHA-256 核验。已有 Python 3.15 可以运行引导阶段，随后切换到兼容解释器。Windows GUI 面向 Windows 10 1809+ / Windows 11，macOS GUI 面向 macOS 13+。Linux 需要桌面图形环境和相应 Qt 系统库。系统版本依据见文末官方链接。
 
@@ -91,7 +115,7 @@ python JobsNetScoper.py
 
 macOS / Linux 通常使用 `python3`；Windows 也可使用 `py -3`。如果 `.command` 没保留执行权限，可在终端输入 `zsh `，再把脚本拖进去并回车。
 
-### 手动安装完整依赖
+### <span id="jobs-toc-heading-8" data-jobs-toc="v2">手动安装完整依赖</span><!-- jobs-toc:heading-end -->
 
 已有兼容的 Python 3.10–3.14 虚拟环境时，在本目录运行：
 
@@ -104,7 +128,7 @@ python JobsNetScoper.py
 
 Windows 实时嗅探需要单独安装 [Npcap](https://npcap.com/#download)；它没有包含在本包内。macOS / Linux 的捕获权限由系统配置决定。离线 PCAP 分析需要 Scapy，但不需要开启实时捕获权限。macOS 权限不足时提供“修复抓包权限”，用户确认范围后由系统请求管理员授权；权限属于当前账户，重启或设备重建后可能失效。GUI 继续以普通用户运行。
 
-## GUI 功能
+## <span id="jobs-toc-heading-9" data-jobs-toc="v2">GUI 功能</span><!-- jobs-toc:heading-end -->
 
 | 区域 | 已实现操作 |
 | --- | --- |
@@ -123,7 +147,7 @@ Windows 实时嗅探需要单独安装 [Npcap](https://npcap.com/#download)；�
 
 日志向上滚动后自动暂停跟随，新消息不会把你拉回底部；勾选“跟随最新”恢复。界面最多保留 5000 条内存记录，文件日志使用轮转保存。清屏不会删除已保存的日志。
 
-### 语言选择与翻译范围
+### <span id="jobs-toc-heading-10" data-jobs-toc="v2">语言选择与翻译范围</span><!-- jobs-toc:heading-end -->
 
 首次启动默认“跟随系统”。macOS 按系统首选语言顺序匹配，优先采用显式指定的简体或繁体文字；其他系统通过 Qt 获取首选语言。没有匹配项时使用 English。语言选项始终使用各语言的原生名称。选择结果写入 `~/JobsNetScoper/config.json` 的 `language` 项。
 
@@ -149,7 +173,7 @@ PNG / SVG 拓扑导出使用当前语言的标题、图例及可见界面文字�
 
 ![真实 GUI 深色窗口，合成演示数据](docs/GUI-dark.png)
 
-## 图标与拓扑的含义
+## <span id="jobs-toc-heading-11" data-jobs-toc="v2">图标与拓扑的含义</span><!-- jobs-toc:heading-end -->
 
 图标有明确的来源：**配置角色、名称线索推测、手动指定、演示标签、未知**。本机和网关依据其角色展示；远端设备类型不可靠时保持未知。不能仅根据开放端口就断言设备一定是手机、电脑或打印机。
 
@@ -172,7 +196,7 @@ PNG / SVG 拓扑导出使用当前语言的标题、图例及可见界面文字�
 
 设备数量按地址记录统计，同一台硬件的多个地址可能分别出现。IPv4 用于设备发现；IPv6 当前保留可见通信元数据。未出现在图中不等于设备不存在，防火墙、休眠、无线隔离和覆盖范围都会影响结果。
 
-## 报告与数据目录
+## <span id="jobs-toc-heading-12" data-jobs-toc="v2">报告与数据目录</span><!-- jobs-toc:heading-end -->
 
 默认数据保存在当前用户主目录中的 `JobsNetScoper/`。首次升级会读取并复制旧 `~/JobsNetScope/config.json` 的语言、主题、布局与稳定标注，新配置已有时以新配置为准；旧文件与报告保留原位。已有健康依赖缓存会继续复用。
 
@@ -193,7 +217,7 @@ PNG / SVG 拓扑导出使用当前语言的标题、图例及可见界面文字�
 
 JSON 导入限制 20 MiB 并校验结构、端点与字段；只读取报告数据，不执行其中的内容。实时捕获默认非混杂模式，只导出网络元数据，不保存应用载荷或原始 PCAP。
 
-## 可移动 Python 单文件包
+## <span id="jobs-toc-heading-13" data-jobs-toc="v2">可移动 Python 单文件包</span><!-- jobs-toc:heading-end -->
 
 <!-- NETSCOPE_PORTABLE -->
 本次成品：`dist/2026.11.20 19-02-38/JobsNetScoper.pyz`。
@@ -207,7 +231,7 @@ python JobsNetScoper.pyz gui --demo --theme dark
 python JobsNetScoper.pyz gui --demo --language en
 ```
 
-## 保留的命令行功能
+## <span id="jobs-toc-heading-14" data-jobs-toc="v2">保留的命令行功能</span><!-- jobs-toc:heading-end -->
 
 GUI 是默认入口。显式 CLI 子命令仍可用于自动化，基础 CLI 扫描 / 缓存 / 报告不导入 Qt。以下示例在 `.pyz` 所在目录执行：
 
@@ -227,7 +251,7 @@ python JobsNetScoper.pyz --help
 
 主动探测仅接受所选接口的直连子网。默认最多 254 个远端地址、24 个并发、单次超时 0.8 秒；大网段自动限定到本机所在 /24 或更小范围并注明部分覆盖。显式 CIDR 超过上限会报错，最大可设置 4096 地址。TCP 检测默认关闭，最多指定 16 个端口。所选源地址会绑定到探测，实际出口仍受操作系统路由影响。
 
-## Windows EXE / macOS APP 与 DMG
+## <span id="jobs-toc-heading-15" data-jobs-toc="v2">Windows EXE / macOS APP 与 DMG</span><!-- jobs-toc:heading-end -->
 
 | 目标系统 | 本机构建入口 |
 | --- | --- |
@@ -246,7 +270,7 @@ BAT 使用 ASCII 控制语句。随包引导以独立 Windows PowerShell 进程�
 
 生成之后，构建器分别验证可移动 pyz 和原生窗口，保存真实截图与自检 JSON。验证成功才创建顶层快捷入口，再打开产物目录并启动新 GUI。Windows 请分发整个生成的运行目录 ZIP；macOS 提供 APP / DMG，采用本地 ad-hoc 签名，未作开发者证书公证。
 
-## 源码与验证
+## <span id="jobs-toc-heading-16" data-jobs-toc="v2">源码与验证</span><!-- jobs-toc:heading-end -->
 
 | 路径 | 内容 |
 | --- | --- |
@@ -276,7 +300,7 @@ PYTHONPATH=src python3 -m compileall -q src tests
 
 Windows PowerShell 先设置 `$env:PYTHONPATH = Join-Path $PWD 'src'`，可设置 `$env:QT_QPA_PLATFORM = 'offscreen'` 后再执行测试。测试数据是合成报文、系统输出夹具与 mock；没有把开发环境网络当成你的网络。
 
-## 官方参考与许可
+## <span id="jobs-toc-heading-17" data-jobs-toc="v2">官方参考与许可</span><!-- jobs-toc:heading-end -->
 
 - [Qt 6.10 支持平台](https://doc.qt.io/qt-6.10/supported-platforms.html)
 - [Qt 6.10 macOS 要求](https://doc.qt.io/qt-6.10/macos.html)

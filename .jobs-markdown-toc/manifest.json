@@ -115,6 +115,27 @@
     "LANFileServer.py/【MacOS】📦生成dmg.command/README.md",
     "LANFileServer.py/【Windows】📦生成exe.bat/README.md",
     "README.md",
-    "项目相关报告/脚本统一审查.md"
+    "JobsAppTrafficMonitor.py/【Windows】📦生成exe.bat/jobs_pip.py/README.md",
+    "JobsHotspot.py/需求/README.md",
+    "JobsHotspot.py/需求/项目需求与开发评审/README.md",
+    "JobsMockTool.py/【Windows】build_windows.bat/jobs_pip.py/README.md",
+    "JobsNetScoper.py/README.md",
+    "JobsNetScoper.py/项目相关报告/JobsNetScoper功能资产盘点.md",
+    "JobsRemoteHost.py/【Windows】📦生成exe.bat/jobs_pip.py/README.md",
+    "JobsReverseIPA.py/【Windows】📦生成exe.bat/jobs_pip.py/README.md",
+    "JobsSSHKeyMgr.py/JobsSSHKeyMgr/src/jobs_ssh_key_mgr/assets/preferences/README.md",
+    "JobsScreenCapture.py/JobsScreenCapture/scripts/README.md",
+    "JobsScreenCapture.py/JobsScreenCapture/scripts/artifact_shortcuts.py/README.md",
+    "JobsScreenCapture.py/JobsScreenCapture/scripts/build.py/README.md",
+    "JobsScreenCapture.py/JobsScreenCapture/scripts/launch.py/README.md",
+    "JobsScreenCapture.py/JobsScreenCapture/tests/test_build_safety.py/README.md",
+    "JobsScreenCapture.py/JobsScreenCapture/tests/test_capture_choice.py/README.md",
+    "JobsScreenCapture.py/JobsScreenCapture/tests/test_screenshot_save.py/README.md",
+    "JobsScreenCapture.py/README.md",
+    "JobsScreenCapture.py/【MacOS】📦生成dmg.command/README.md",
+    "JobsScreenCapture.py/【Windows】📦生成exe.bat/README.md",
+    "JobsScreenCapture.py/项目相关报告/功能资产盘点.md",
+    "JobsSystemMonitor.py/项目相关报告/应用资产盘点.md",
+    "LANFileServer.py/LANFileServer/【Windows】启动LANFileServer.bat/jobs_pip.py/README.md"
   ]
 }

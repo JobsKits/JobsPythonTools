@@ -2,7 +2,18 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、功能与生命周期](#inventory)
+- [二、实际验证与待核](#verification)
+- [三、构建产物与证据](#deliverables)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
