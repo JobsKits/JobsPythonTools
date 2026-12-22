@@ -16,7 +16,29 @@ function applyTheme() {
   root.toggleAttribute('data-dark', theme.value==='dark'||(theme.value!=='light'&&media.matches))
   root.dataset.theme=theme.value
 }
-function jump() { $('.jump').hidden = root.scrollHeight <= innerHeight+1 }
+const header = $('header')
+const stops = $('.jump')
+const [up, down] = stops.querySelectorAll('a')
+function jump() {
+  const end = root.scrollHeight - root.clientHeight
+  const focused = document.activeElement
+  stops.hidden = end <= 1
+  up.hidden = root.scrollTop <= 1
+  down.hidden = root.scrollTop >= end - 1
+  if (!stops.hidden && focused === up && up.hidden) down.focus({preventScroll:true})
+  if (!stops.hidden && focused === down && down.hidden) up.focus({preventScroll:true})
+}
+stops.addEventListener('click', event => {
+  const link = event.target.closest('a')
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  window.scrollTo({top:link === up ? 0 : root.scrollHeight, behavior:'instant'})
+  jump()
+})
+// 导航换行或切换语言后，分组吸顶和页内跳转共用实际高度。
+new ResizeObserver(() => {
+  root.style.setProperty('--nav-height', header.offsetHeight+'px')
+}).observe(header)
 function filter() {
   const active = buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')-1
   const query = input.value.trim().toLowerCase()
@@ -116,5 +138,6 @@ document.addEventListener('keydown',e=>{
 })
 new ResizeObserver(jump).observe(document.body)
 window.addEventListener('resize',jump)
+window.addEventListener('scroll',jump,{passive:true})
 applyTheme()
 localize()
