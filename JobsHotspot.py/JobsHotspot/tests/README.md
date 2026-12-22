@@ -18,6 +18,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：13（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本目录保存跨端后端解析、操作失败、GUI 和构建保护的可运行检查。隔离用例使用假的系统输出及临时目录，不启动或停止本机真实热点。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行方式 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->

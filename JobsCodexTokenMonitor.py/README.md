@@ -24,21 +24,23 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
+> 当前总行数：114（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+使用 [**Python**](https://www.python.org/) 和 [**PySide6**](https://doc.qt.io/qtforpython-6/) 编写的独立 [**Codex**](https://openai.com/codex) Token 上下行监控工具。
+
 **最低支持系统：[Windows](https://www.microsoft.com/windows) 10 64 位（x64）。** 这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
 
-使用 [**Python**](https://www.python.org/) 和 [**PySide6**](https://doc.qt.io/qtforpython-6/) 编写的独立 [**Codex**](https://openai.com/codex) Token 上下行监控工具。只读本地会话日志，显示每轮输入 / 输出、对话标题、提问摘要和完成状态；主面板常驻“窗口置顶”复选框，一键置顶或取消。
-
-[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
-
-成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
-
-构建要求为 `Python>=3.11`、`PySide6>=6.8,<7`、`PyInstaller>=6.10,<7`，详见[依赖配置](./JobsCodexTokenMonitor/pyproject.toml)。Windows 使用 `onedir` 分发，保留 EXE 与 `_internal/` 完整目录，不能只拷 EXE。
+## 一、<span id="layout">工程与入口速览</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 本工具有自己的源码包、依赖、测试、启动器和 [**macOS**](https://www.apple.com/macos/) / [**Windows**](https://www.microsoft.com/windows) 打包入口，可以单独安装运行。账户管理由同级 [JobsCodexAccountSwitcher](../JobsCodexAccountSwitcher.py/README.md) 提供，监控工具不导入账户包、不打开账户库，也不读取登录凭据。
 
 入口导航：[使用与设置](#settings) · [统计口径](#counting) · [会话联动](#hooks) · [打包](#build) · [验证](#verification)。
 
-## 一、<span id="layout">工程与入口速览</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+**界面预览**　对话 Token 用量，采用示例数据。
+
+| macOS · JobsCodexTokenMonitor | Windows · JobsCodexTokenMonitor |
+| :---: | :---: |
+| [![macOS · JobsCodexTokenMonitor](../官网/Screenshots/macOS/JobsCodexTokenMonitor.png)](../官网/Screenshots/macOS/JobsCodexTokenMonitor.png) | [![Windows · JobsCodexTokenMonitor](../官网/Screenshots/Windows/JobsCodexTokenMonitor.png)](../官网/Screenshots/Windows/JobsCodexTokenMonitor.png) |
 
 | 工具 | 功能 | 依赖关系 |
 | --- | --- | --- |
@@ -117,6 +119,14 @@ JobsCodexTokenMonitor.py/
 
 ## 五、<span id="build">源码运行与双端打包</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+只读本地会话日志，显示每轮输入 / 输出、对话标题、提问摘要和完成状态；主面板常驻“窗口置顶”复选框，一键置顶或取消。
+
+[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
+
+成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
+
+构建要求为 `Python>=3.11`、`PySide6>=6.8,<7`、`PyInstaller>=6.10,<7`，详见[依赖配置](./JobsCodexTokenMonitor/pyproject.toml)。Windows 使用 `onedir` 分发，保留 EXE 与 `_internal/` 完整目录，不能只拷 EXE。
+
 | 入口 | 用途 |
 | --- | --- |
 | `./【MacOS】📦生成dmg.command/【MacOS】📦生成dmg.command` | macOS 本机生成独立 APP / DMG |
@@ -166,7 +176,7 @@ Windows PowerShell：
 - 单实例锁：位于监控工具的系统应用数据目录，按 Codex 数据目录区分，不写会话日志。
 - 会话数据：只读原有日志，在内存中重建近期记录；不写聊天副本、不上传。
 - 构建日志：系统临时目录中的 `JobsCodexTokenMonitor-build.log`。
-- 测试：临时数据覆盖输入 / 输出统计、跨轮与子代理归属、标题摘要、日志损坏与补写、钩子备份与迁移、单实例、三态主题和置顶切换 / 重启恢复。真实双账户授权不属于监控验证；Windows GUI / 打包需 Windows 本机验收。
+- 测试：临时数据覆盖输入 / 输出统计、跨轮与子代理归属、标题摘要、日志损坏与补写、钩子备份与迁移、单实例、三态主题和置顶切换 / 重启恢复。真实双账户授权不属于监控验证；Windows 11 虚拟机已运行主窗口并截图，交互与成品打包仍需验收。
 
 macOS ARM64 的成品验证覆盖监控启动、主面板置顶切换与重启恢复；单实例和 `Stop` 事件的标准输入 / JSON 输出使用隔离数据核对。Windows GUI / 分发及真实包管理器安装须在对应环境单独验收。
 

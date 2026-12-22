@@ -1,10 +1,13 @@
+# JobsNetScoper 的 Python 缓存、包信息和测试结果可重建，仅在此工具目录生效。
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+# 构建及运行使用各自的虚拟环境，构建日志随本机环境变化。
 .build-venv/
 .venv/
 build-logs/
+# 排除本机快捷方式及以 JobsNetScope 命名的应用和磁盘映像。
 *.lnk
 JobsNetScope.app
 JobsNetScope.dmg

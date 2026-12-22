@@ -1,8 +1,10 @@
+# JobsHotspot 的打包目录、临时工作目录、应用包、磁盘映像和压缩包可从源码重新生成。
 dist/
 work/
 *.app
 *.dmg
 *.zip
+# 快捷方式指向本机路径，Python 缓存由解释器重新生成。
 *.lnk
 __pycache__/
 *.py[cod]

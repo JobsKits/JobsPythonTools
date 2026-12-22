@@ -1,5 +1,13 @@
 # JobsNetScoper offline interface catalogs
 
+## 🔥 <span id="前言">前言</span>
+
+> 当前总行数：34（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+JobsNetScoper ships its interface translations as offline resources.
+
+## Format and editing rules
+
 These UTF-8 JSON files provide the ten desktop interface languages shipped with JobsNetScoper 2.0.2. They are application resources and must be included in source distributions, portable PYZ files, and native builds. Loading or switching a language does not contact a translation service.
 
 | File | Native language name |
@@ -16,8 +24,6 @@ These UTF-8 JSON files provide the ten desktop interface languages shipped with 
 | `ko.json` | 한국어 |
 
 The additional `system` choice resolves the operating system's interface language; it has no separate catalog. If no supported system language is found, the interface uses English. Native language names remain recognizable in the upper-right selector.
-
-## Format and editing rules
 
 Each file is a plain JSON object mapping an original, application-owned Chinese string to its translated display text. `zh_CN.json` retains the original text as its value and supplies the canonical key inventory. Do not add a schema wrapper, metadata keys, or network-specific data.
 

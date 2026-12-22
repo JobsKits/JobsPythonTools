@@ -19,6 +19,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：18（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 在 [**Windows**](https://www.microsoft.com/windows) 本机生成 Jobs Hotspot EXE 完整目录 / ZIP。外层只检查平台及 Python，唯一构建实现为 [build.py](../JobsHotspot/scripts/build.py/README.md)。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与检查 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->

@@ -18,7 +18,9 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-该文件保存本工具的回归用例，按现有隔离夹具核对行为与失败状态。
+> 当前总行数：12（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+覆盖邮箱同步、保留原密钥另建、取消、带后缀复用、Windows 硬链接及失败回滚。具备 POSIX OpenSSH 时另启临时 agent 与两把临时密钥，校验更新前后的身份和指纹，结束时关闭该 agent。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与调用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 

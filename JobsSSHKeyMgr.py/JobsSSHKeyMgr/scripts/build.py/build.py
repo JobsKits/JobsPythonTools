@@ -82,6 +82,10 @@ jobs_terminal_style_run() {
          LC_ALL=C awk 'NF == 2 && $1 == $2 && $1 > 0 { foreground = 1 } END { exit !foreground }'; then
         jobs_terminal_style_plain "$@"
     fi
+    # Terminal.app 保留原配色，避免 OSC 探测影响按键和 ANSI 文本样式。
+    if [ "${TERM_PROGRAM:-}" = Apple_Terminal ]; then
+        exec "$@"
+    fi
     case ${JOBS_TERMINAL_STYLE_OWNER:-} in
         ''|*[!0-9]*) ;;
         *)
@@ -762,30 +766,46 @@ def jobs_url_render(text, color=False):
     return ''.join(output)
 
 
-def jobs_prompt_render(text, stream=None, question=False):
+def jobs_prompt_render(text, stream=None, question=False, *, tone=None):
     """根据终端能力显示完整输入提示，普通输出保留 URL 样式。"""
     stream = _jobs_prompt_sys.stdout if stream is None else stream
     plain = jobs_url_render(text, color=False)
     environment = _jobs_prompt_os.environ
-    if ('NO_COLOR' in environment or not environment.get('TERM') or
+    if ('NO_COLOR' in environment or (not environment.get('TERM') and _jobs_prompt_os.name != 'nt') or
             environment.get('TERM') == 'dumb' or environment.get('PLAIN_OUTPUT') == '1' or
             environment.get('IS_SOURCETREE_RUNTIME') == '1' or
             any(key.upper().startswith(('SOURCETREE', 'SOURCE_TREE')) for key in environment) or
             not _jobs_prompt_sys.stdin.isatty() or not stream.isatty()):
         return plain
+    if _jobs_prompt_os.name == 'nt':
+        import ctypes
+        import msvcrt
+        mode = ctypes.c_ulong()
+        handle = ctypes.c_void_p(msvcrt.get_osfhandle(stream.fileno()))
+        if not ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)) or not mode.value & 4:
+            return plain
     if question:
         return f'\x1b[1;31m{plain}\x1b[0m' if plain else plain
+    if tone:
+        code = {'intro': '0;32', 'success': '1;32', 'warning': '1;33',
+                'error': '1;31', 'info': '1;34'}[tone]
+        lines = []
+        for index, line in enumerate(plain.split('\n')):
+            color = '1;32' if tone == 'intro' and index == 0 else code
+            lines.append(f'\x1b[{color}m{line}\x1b[0m' if line else '')
+        text = '\n'.join(lines)
     return jobs_url_render(text, color=True)
 
 
-def jobs_prompt_print(*values, sep=' ', end='\n', file=None, flush=False):
+# 终端样式只用于本次展示，调用端保留原始日志。
+def jobs_prompt_print(*values, sep=' ', end='\n', file=None, flush=False, tone=None):
     stream = _jobs_prompt_sys.stdout if file is None else file
-    print(jobs_prompt_render(sep.join(str(value) for value in values), stream), end=end, file=stream, flush=flush)
+    print(jobs_prompt_render(sep.join(str(value) for value in values), stream, tone=tone), end=end, file=stream, flush=flush)
 # JOBS_INPUT_CHOICE_STYLE_END
 
 
 if sys.version_info < (3, 11):
-    jobs_prompt_print('✖ 构建需要 Python 3.11+；请运行外层平台打包脚本自动检查运行时。', file=sys.stderr)
+    jobs_prompt_print('✖ 构建需要 Python 3.11+；请运行外层平台打包脚本自动检查运行时。', file=sys.stderr, tone='error')
     raise SystemExit(1)
 
 import argparse
@@ -840,7 +860,7 @@ def show_intro():
           '3、健康依赖直接复用；缺失时回车安装，任意非空输入（含空格）取消。\n'
           '4、输出 dist/YYYY.MM.DD HH-mm-ss；成功后更新第一层快捷方式。\n'
           '5、验证后打开本次产物位置，再启动本次 APP/EXE。\n'
-          f'日志：{LOG_FILE}\n按 Ctrl+C 取消。', flush=True)
+          f'日志：{LOG_FILE}\n按 Ctrl+C 取消。', flush=True, tone='intro')
 
 
 def child_environment():
@@ -989,7 +1009,7 @@ def bootstrap():
     """依赖链：Python → 本工具 venv → pip → Qt/PyInstaller；只修复缺失层。"""
     current = Path(sys.executable)
     if not missing_requirements(current):
-        jobs_prompt_print('✔ 复用当前解释器的健康构建依赖；不安装、不升级依赖。')
+        jobs_prompt_print('✔ 复用当前解释器的健康构建依赖；不安装、不升级依赖。', tone='success')
         return current
     environment = ROOT / '.venv'
     if environment.is_symlink() or (environment.exists() and not environment.is_dir()):
@@ -1007,9 +1027,9 @@ def bootstrap():
             healthy_python = False
     missing = missing_requirements(python) if healthy_python else [item[0] for item in REQUIREMENTS.values()]
     if not missing:
-        jobs_prompt_print('✔ 复用本工具健康 .venv；不安装、不升级依赖。')
+        jobs_prompt_print('✔ 复用本工具健康 .venv；不安装、不升级依赖。', tone='success')
         return python
-    jobs_prompt_print('缺少或不兼容的依赖：' + '、'.join(missing))
+    jobs_prompt_print('缺少或不兼容的依赖：' + '、'.join(missing), tone='warning')
     confirm('将在当前工具 .venv 中安装上述必需依赖，不升级已有健康依赖')
     if not healthy_python:
         if environment.exists():
@@ -1017,7 +1037,7 @@ def bootstrap():
             if backup.exists() or backup.is_symlink():
                 raise RuntimeError(f'虚拟环境备份名称已被占用：{backup}')
             environment.rename(backup)
-            jobs_prompt_print(f'ℹ 原虚拟环境已完整保留：{backup}')
+            jobs_prompt_print(f'ℹ 原虚拟环境已完整保留：{backup}', tone='info')
         venv.EnvBuilder(with_pip=True).create(environment)
     pip = subprocess.run([str(python), '-m', 'pip', '--version'], capture_output=True, env=child_environment())
     if pip.returncode:
@@ -1159,7 +1179,7 @@ def build(python):
     artifact, _ = validate_application(output)
     package = package_application(output, artifact, work)
     publish_shortcuts(OUTER, [artifact, package])
-    jobs_prompt_print(f'✔ 打包与校验成功：{output}', flush=True)
+    jobs_prompt_print(f'✔ 打包与校验成功：{output}', flush=True, tone='success')
     reveal_and_launch(output, artifact)
 
 
@@ -1193,10 +1213,10 @@ if __name__ == '__main__':
     try:
         raise SystemExit(main())
     except KeyboardInterrupt:
-        jobs_prompt_print('\n已取消。', file=sys.stderr)
+        jobs_prompt_print('\n已取消。', file=sys.stderr, tone='warning')
         raise SystemExit(130)
     except Exception as error:
         if logging.getLogger().handlers:
             logging.exception('构建停止')
-        jobs_prompt_print(f'✖ 构建停止：{error}\n日志：{LOG_FILE}', file=sys.stderr)
+        jobs_prompt_print(f'✖ 构建停止：{error}\n日志：{LOG_FILE}', file=sys.stderr, tone='error')
         raise SystemExit(1)

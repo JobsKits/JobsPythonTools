@@ -6,6 +6,8 @@
 
 ## 🔥 <font id=前言>前言</font>
 
+> 当前总行数：51（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 盘点更新于 2026-12-15。功能范围为 [**Codex**](https://openai.com/codex) 账户管理、授权和桌面启动。操作与构建入口见[项目 README](../README.md)，验证状态见[本轮验证](#current-verification)。
 
 应用显示名为“ChatGPT（原CodeX）账户切换工具”。[构建器](../JobsCodexAccountSwitcher/scripts/build.py/build.py)写入并校验应用包名称和显示名，保留原文件名、Bundle ID、偏好与账户库路径。

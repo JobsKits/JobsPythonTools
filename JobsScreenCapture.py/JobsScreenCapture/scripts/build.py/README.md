@@ -17,6 +17,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：12（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 MacOS 在当前机器生成 APP／DMG，WindowsOS 在当前机器生成 EXE 目录／ZIP。构建器先确认范围并完成依赖检查，再清理本工具交付层的旧 `dist`。
 
 ## 一、<span id="run">运行与产物</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

@@ -35,33 +35,19 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
-**最低支持系统：[Windows](https://www.microsoft.com/windows) 10 64 位（x64）。** 这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
+> 当前总行数：173（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 `LANFileServer` 将本机文件和文件夹共享给同一局域网中的浏览器，提供下载、预览、可选上传和独立聊天室；桌面窗口管理共享项目与访问记录，手机无需安装客户端。
 
-[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
-
-成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
-
-[项目配置](./LANFileServer/pyproject.toml)声明 `Python>=3.9`、`PySide6>=6.7`，打包另需 `PyInstaller>=6.8`；这些版本仅设下限，Python 的最低版本不能代替 GUI 的系统要求。Windows 当前生成单文件 EXE，成品内置运行时。
-
-| 功能 | 默认值与操作边界 |
-| --- | --- |
-| 共享项目 | 拖入文件 / 文件夹，逐项启动、停止、移除、排序、复制 URL 或在浏览器打开；默认端口 `8080`，可选 `1–65535`。 |
-| 临时模式 | 新项目默认临时，由 [**Python**](https://www.python.org/) 流式传输；文件支持 `Range`、断点续传和音视频拖动。 |
-| 非临时模式 | 取消“临时”后由本机 [**Nginx**](https://nginx.org/) 发送文件，Python 提供网页和上传控制；缺少 Nginx 时准备依赖。 |
-| 预览与下载 | 点击文件名查看，单文件保留原始字节，文件夹下载生成 ZIP；图片缩放 / 翻页，HEIC / HEIF 提供 JPEG 预览。 |
-| 上传与删除 | 默认关闭，仅文件夹可启用；分块上传写入该共享目录的 `Uploads/`，重名自动改名；网页删除只作用于其中普通文件，需二次确认。 |
-| 浏览器操作 | 搜索与排序、文件 / 文件夹拖放、粘贴截图、上传进度和速度、链接复制、二维码与系统分享。 |
-| 聊天与日志 | 每个项目有独立聊天室，每 3 秒增量刷新，进程内保留最近 200 条；桌面记录访问时间、来源 IP、服务引擎、状态码与路径。 |
-
-开放端口后，可访问该地址的设备即可使用对应共享能力；仅向可信局域网开放。操作细节见下方“使用说明”，内层工程入口见 [项目说明](./LANFileServer/README.md)。
-
-![image-20260628150158033](./assets/image-20260628150158033.png)
-
-![image-20260628150221966](./assets/image-20260628150221966.png)
+**最低支持系统：[Windows](https://www.microsoft.com/windows) 10 64 位（x64）。** 这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、目录结构 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+**界面预览**　临时模式下有两项待分享，服务尚未启动。
+
+| macOS · LANFileServer | Windows · LANFileServer |
+| :---: | :---: |
+| [![macOS · LANFileServer](../官网/Screenshots/macOS/LANFileServer.png)](../官网/Screenshots/macOS/LANFileServer.png) | [![Windows · LANFileServer](../官网/Screenshots/Windows/LANFileServer.png)](../官网/Screenshots/Windows/LANFileServer.png) |
 
 ```text
 .
@@ -94,6 +80,12 @@
 - [内层工程](./LANFileServer/README.md)：保存源码、依赖、构建脚本和项目级说明；`.app` 与安装包保存到外层时间目录。
 
 ## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、运行方式 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
+
+成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
+
+[项目配置](./LANFileServer/pyproject.toml)声明 `Python>=3.9`、`PySide6>=6.7`，打包另需 `PyInstaller>=6.8`；这些版本仅设下限，Python 的最低版本不能代替 GUI 的系统要求。Windows 当前生成单文件 EXE，成品内置运行时。
 
 ### <span id="jobs-toc-heading-4" data-jobs-toc="v2">[【MacOS】📦生成dmg.command/【MacOS】📦生成dmg.command](./【MacOS】📦生成dmg.command/【MacOS】📦生成dmg.command)</span><!-- jobs-toc:heading-end -->
 
@@ -153,6 +145,22 @@
 - 内部启动器会创建或复用 `.venv`、安装缺失依赖，然后启动图形界面。
 
 ## <span id="jobs-toc-heading-6" data-jobs-toc="v2">三、使用说明 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+| 功能 | 默认值与操作边界 |
+| --- | --- |
+| 共享项目 | 拖入文件 / 文件夹，逐项启动、停止、移除、排序、复制 URL 或在浏览器打开；默认端口 `8080`，可选 `1–65535`。 |
+| 临时模式 | 新项目默认临时，由 [**Python**](https://www.python.org/) 流式传输；文件支持 `Range`、断点续传和音视频拖动。 |
+| 非临时模式 | 取消“临时”后由本机 [**Nginx**](https://nginx.org/) 发送文件，Python 提供网页和上传控制；缺少 Nginx 时准备依赖。 |
+| 预览与下载 | 点击文件名查看，单文件保留原始字节，文件夹下载生成 ZIP；图片缩放 / 翻页，HEIC / HEIF 提供 JPEG 预览。 |
+| 上传与删除 | 默认关闭，仅文件夹可启用；分块上传写入该共享目录的 `Uploads/`，重名自动改名；网页删除只作用于其中普通文件，需二次确认。 |
+| 浏览器操作 | 搜索与排序、文件 / 文件夹拖放、粘贴截图、上传进度和速度、链接复制、二维码与系统分享。 |
+| 聊天与日志 | 每个项目有独立聊天室，每 3 秒增量刷新，进程内保留最近 200 条；桌面记录访问时间、来源 IP、服务引擎、状态码与路径。 |
+
+开放端口后，可访问该地址的设备即可使用对应共享能力；仅向可信局域网开放。操作细节见下方“使用说明”，内层工程入口见 [项目说明](./LANFileServer/README.md)。
+
+![image-20260628150158033](./assets/image-20260628150158033.png)
+
+![image-20260628150221966](./assets/image-20260628150221966.png)
 
 1、打开 `LANFileServer`。
 2、把要暴露给局域网其它设备访问的文件或文件夹拖入左侧列表。

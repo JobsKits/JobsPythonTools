@@ -18,6 +18,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：9（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 构建器使用的产物快捷方式模块；不直接启动 GUI、不安装依赖。模块使用 [**Python**](https://www.python.org/) 标准库，Windows 创建 `.lnk` 时使用系统 [**PowerShell**](https://learn.microsoft.com/powershell/) 与 `WScript.Shell`。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、调用与行为 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->

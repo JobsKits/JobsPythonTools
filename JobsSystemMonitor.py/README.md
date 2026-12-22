@@ -29,19 +29,21 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
+> 当前总行数：144（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+使用 [**Python**](https://www.python.org) 编写的整机监控工具：在 [**macOS**](https://www.apple.com/macos/) 菜单栏显示 CPU / GPU / 内存占用和上下行速率，在 [**Windows**](https://www.microsoft.com/windows) 任务栏区域显示可拖动监控条，并提供托盘入口。
+
 **最低支持系统：[Windows](https://www.microsoft.com/windows) 10 64 位（x64）。** 这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
 
-使用 [**Python**](https://www.python.org) 编写的整机监控工具：在 [**macOS**](https://www.apple.com/macos/) 菜单栏显示 CPU / GPU / 内存占用和上下行速率，在 [**Windows**](https://www.microsoft.com/windows) 任务栏区域显示可拖动监控条，并提供托盘入口。参考用户提供的紧凑监控样式，专注实时监控。
-
-[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
-
-成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
-
-构建要求为 `Python>=3.11`、`PySide6>=6.8,<7`、`PyInstaller>=6.10,<7`，另需 `psutil>=6,<8`，详见[依赖配置](./JobsSystemMonitor/pyproject.toml)。Windows 使用 `onedir` 分发，保留 EXE 与 `_internal/` 完整目录，不能只拷 EXE。
+## 一、<span id="features">功能与边界</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 导航：[功能与边界](#features) · [运行成品](#run) · [双端打包](#build) · [指标口径](#metrics) · [源码与验证](#development) · [日志与排查](#troubleshooting)。
 
-## 一、<span id="features">功能与边界</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+**界面预览**　整机监控，资源用量、流量曲线和应用列表采用示例数据。
+
+| macOS · JobsSystemMonitor | Windows · JobsSystemMonitor |
+| :---: | :---: |
+| [![macOS · JobsSystemMonitor](../官网/Screenshots/macOS/JobsSystemMonitor.png)](../官网/Screenshots/macOS/JobsSystemMonitor.png) | [![Windows · JobsSystemMonitor](../官网/Screenshots/Windows/JobsSystemMonitor.png)](../官网/Screenshots/Windows/JobsSystemMonitor.png) |
 
 | 功能 | 行为 |
 | --- | --- |
@@ -62,7 +64,7 @@ Mac 菜单栏由系统自动匹配文字颜色；详情与桌面悬浮条使用�
 
 本工具只读本机系统指标和网络计数，不上传数据、不抓取数据包内容、不清理内存、不结束进程、不自动设置开机启动。整机监控和 Mac 应用流量可用普通账户运行，Windows 应用流量需要启动内核 ETW 会话的权限。首次启动显示详情，之后可点击菜单栏 / 托盘 / 监控条打开。关闭详情窗口仅收起，点击“退出”才结束进程。
 
-[应用资产盘点与验证记录](./项目相关报告/应用资产盘点.md) · [四枚指标图标的来源与许可](./JobsSystemMonitor/assets/metrics/README.md)
+[应用资产盘点与验证记录](./.项目相关报告/应用资产盘点.md) · [四枚指标图标的来源与许可](./JobsSystemMonitor/assets/metrics/README.md)
 
 ## 二、<span id="run">运行成品</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -79,6 +81,14 @@ Mac 安装包按本机构建架构生成；Apple Silicon 构建不代表 Intel �
 若托盘图标被 Windows 折叠，可在托盘展开区域找到本工具；任务栏监控条默认开启。目标系统按前言的 Windows 10 / 11 x64 范围测试，实际最低版本取决于本次构建所用 [**Qt / PySide6**](https://doc.qt.io/qtforpython-6/) wheel；Windows XP 至 8.1 不支持当前依赖。
 
 ## 三、<span id="build">双端打包</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+参考用户提供的紧凑监控样式，专注实时监控。
+
+[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
+
+成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
+
+构建要求为 `Python>=3.11`、`PySide6>=6.8,<7`、`PyInstaller>=6.10,<7`，另需 `psutil>=6,<8`，详见[依赖配置](./JobsSystemMonitor/pyproject.toml)。Windows 使用 `onedir` 分发，保留 EXE 与 `_internal/` 完整目录，不能只拷 EXE。
 
 | 第一层脚本 | 运行平台 | 交付内容 |
 | --- | --- | --- |
@@ -193,7 +203,7 @@ zsh -n ../【MacOS】📦生成dmg.command/【MacOS】📦生成dmg.command
 
 已验证：macOS Apple Silicon 真实 CPU / GPU / 内存 / 网络采样、原生菜单栏绘制与点击、主题界面渲染、设置重启恢复、采集与构建安全测试、APP / DMG 实际构建和成品启动。
 
-Windows 已完成任务栏几何、DPI、PDH 采集与依赖资源关闭的模拟测试，以及 BAT 路径 / 变量静态检查；**尚未在 Windows 真实机器构建或验收**。外部系统主题变化的即时跟随仍需在两端目标桌面进一步验收；应用主题切换和配置恢复已测试。Intel Mac、其它 GPU、不同缩放、多屏与任务栏自动隐藏属于目标机验证范围。
+Windows 已完成任务栏几何、DPI、PDH 采集与依赖资源关闭的模拟测试，以及 BAT 路径 / 变量静态检查；Windows 11 虚拟机已用演示数据运行主窗口并截图，成品构建与真实硬件采集仍待验收。外部系统主题变化的即时跟随仍需在两端目标桌面进一步验收；应用主题切换和配置恢复已测试。Intel Mac、其它 GPU、不同缩放、多屏与任务栏自动隐藏属于目标机验证范围。
 
 图标复用本工具集合仓库现有 `icon.png`，打包到 `./JobsSystemMonitor/assets/icon.png`；未新增外部下载素材。菜单栏为程序绘制的文字，运行时没有远程图片依赖。源码只使用 Python 与系统 API，不包含第三方源码副本。
 

@@ -18,6 +18,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：13（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 「ChatGPT（原CodeX）账户切换工具」的构建入口，负责依赖检查、固定输出清理、本机打包、验证与产物入口。MacOS 打包时将显示名写入 `CFBundleName` 和 `CFBundleDisplayName`，生成后校验两项名称及原有 Bundle ID。双端产物文件名沿用 `JobsCodexAccountSwitcher`。
 
 两个平台均将[语言菜单国旗与许可](../../src/jobs_codex_account_switcher/flags/)打入程序包，运行时从包内读取。

@@ -22,7 +22,7 @@ echo ========================================================================
 echo.
 echo Output: dist\YYYY.MM.DD HH-mm-ss\ using local build time, shared by all artifacts.
 echo Build clears old dist. On success, reveal output and launch the packaged app.
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -Command "if ([Console]::IsInputRedirected) { [Console]::Error.WriteLine('Run this build from an interactive terminal.'); exit 1 }; [Console]::Write('Press Enter to continue; any text or Ctrl+C cancels: '); $answer = [Console]::ReadLine(); if ($null -eq $answer -or $answer.Length -ne 0) { exit 1 }; exit 0"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -Command "if ([Console]::IsInputRedirected) { [Console]::Error.WriteLine('Run this build from an interactive terminal.'); exit 1 }; $s=@{}; if ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and ($env:OS -eq 'Windows_NT' -or $env:TERM) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1' -and $env:IS_SOURCETREE_RUNTIME -ne '1' -and -not ([Environment]::GetEnvironmentVariables().Keys -match '^SOURCE_?TREE')) { $s.ForegroundColor='Green' }; $q='Press Enter to continue; any text or Ctrl+C cancels: '; if (-not $s.Count) { [Console]::Write($q) } elseif ($Host.UI.PSObject.Properties['SupportsVirtualTerminal'] -and $Host.UI.SupportsVirtualTerminal) { [Console]::Write([string][char]27+'[1;31m'+$q+[char]27+'[0m') } else { Write-Host $q -ForegroundColor Red -NoNewline }; $answer = [Console]::ReadLine(); if ($null -eq $answer -or $answer.Length -ne 0) { exit 1 }; exit 0"
 if errorlevel 1 exit /b 1
 
 rem 优先使用 Python Launcher，其次使用 PATH 内的 python。
@@ -110,7 +110,7 @@ exit /b 1
 
 :confirm_required_install
 rem ReadLine 保留空格，并把 EOF 当成取消。
-powershell -NoProfile -Command "[Console]::Write('%~1 (Enter to install; any character to cancel): '); $answer = [Console]::ReadLine(); if ($null -eq $answer -or $answer.Length -gt 0) { exit 1 }; exit 0"
+powershell -NoProfile -Command "$s=@{}; if ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and ($env:OS -eq 'Windows_NT' -or $env:TERM) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1' -and $env:IS_SOURCETREE_RUNTIME -ne '1' -and -not ([Environment]::GetEnvironmentVariables().Keys -match '^SOURCE_?TREE')) { $s.ForegroundColor='Green' }; $q='%~1 (Enter to install; any character to cancel): '; if (-not $s.Count) { [Console]::Write($q) } elseif ($Host.UI.PSObject.Properties['SupportsVirtualTerminal'] -and $Host.UI.SupportsVirtualTerminal) { [Console]::Write([string][char]27+'[1;31m'+$q+[char]27+'[0m') } else { Write-Host $q -ForegroundColor Red -NoNewline }; $answer = [Console]::ReadLine(); if ($null -eq $answer -or $answer.Length -gt 0) { exit 1 }; exit 0"
 if errorlevel 1 (
   echo Dependency installation cancelled. Stopping current task.
   exit /b 1

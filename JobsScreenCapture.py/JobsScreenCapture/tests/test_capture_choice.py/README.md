@@ -17,6 +17,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：7（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 通过 Qt 离屏窗口测试选区用途弹窗，覆盖两个快捷键的默认选项、改选、录屏目录确认和 Esc 取消。夹具使用合成截图，不调用屏幕或音频设备。
 
 ## 一、<span id="run">运行</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

@@ -19,6 +19,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：38（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 当前盘点对应 2.1.1。本版修复重新扫描时手动设备名称被覆盖。运行入口见[项目 README](../README.md)。
 
 ## 一、<span id="inventory">功能与生命周期</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

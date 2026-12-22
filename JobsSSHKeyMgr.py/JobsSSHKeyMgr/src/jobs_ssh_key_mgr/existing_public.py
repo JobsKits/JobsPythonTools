@@ -78,12 +78,8 @@ def _configured_names(folder):
     return names
 
 
-def find_existing_public_key(*, home=None, preferred_name='', algorithm='ed25519', email='') -> SetupResult | None:
-    """按配置、上次选择和工具文件名寻找公钥；不读取私钥正文或执行外部命令。"""
-    folder = Path(os.path.abspath(os.fspath(Path.home() if home is None else home))) / '.ssh'
-    original = _metadata(folder, directory=True)
-    if original is None:
-        return None
+def managed_names(folder, preferred_name, algorithm, email):
+    """恢复公钥与重新配置共用同一组文件名和排序，排除任意 IdentityFile。"""
     names = _configured_names(folder)
     if isinstance(preferred_name, str) and _PERSONAL_NAME.fullmatch(preferred_name):
         names.append(preferred_name)
@@ -99,7 +95,16 @@ def find_existing_public_key(*, home=None, preferred_name='', algorithm='ed25519
     digest = hashlib.sha256(email.casefold().encode()).hexdigest()[:10] if email else ''
     suffixes.sort(key=lambda name: (not name.startswith(f'id_{selected}_personal_'),
                                    not bool(digest and f'_{digest}_' in name), name))
-    for name in dict.fromkeys([*names, *suffixes]):
+    return dict.fromkeys([*names, *suffixes])
+
+
+def find_existing_public_key(*, home=None, preferred_name='', algorithm='ed25519', email='') -> SetupResult | None:
+    """按配置、上次选择和工具文件名寻找公钥；不读取私钥正文或执行外部命令。"""
+    folder = Path(os.path.abspath(os.fspath(Path.home() if home is None else home))) / '.ssh'
+    original = _metadata(folder, directory=True)
+    if original is None:
+        return None
+    for name in managed_names(folder, preferred_name, algorithm, email):
         key = folder / name
         if _metadata(key) is None:
             continue

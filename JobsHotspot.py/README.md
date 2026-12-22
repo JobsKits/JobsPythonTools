@@ -23,7 +23,13 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-[**Python**](https://www.python.org/) 独立桌面热点工具：把已连接的以太网、USB 网卡或 USB 网络共享输入，分享为电脑的 Wi-Fi 热点。界面突出显示输入、输出、可用性、适配器速率和累计流量，提供图文故障说明、圆形图片分享开关、系统托盘／状态栏、十种语言和三种主题。
+> 当前总行数：51（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+[**Python**](https://www.python.org/) 独立桌面热点工具：把已连接的以太网、USB 网卡或 USB 网络共享输入，分享为电脑的 Wi-Fi 热点。
+
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、使用流程与流量含义 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+界面突出显示输入、输出、可用性、适配器速率和累计流量，提供图文故障说明、圆形图片分享开关、系统托盘／状态栏、十种语言和三种主题。
 
 | 入口 | 用途 |
 | --- | --- |
@@ -34,7 +40,11 @@
 
 平台成品携带 Python、Qt 及本地图片资源；普通用户运行成品无需安装 Python。源码构建仍需要 Python 3.11+ 和对应平台工具。
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、使用流程与流量含义 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+**界面预览**　内置热点演示，共享尚未开启。
+
+| macOS · JobsHotspot | Windows · JobsHotspot |
+| :---: | :---: |
+| [![macOS · JobsHotspot](../官网/Screenshots/macOS/JobsHotspot.png)](../官网/Screenshots/macOS/JobsHotspot.png) | [![Windows · JobsHotspot](../官网/Screenshots/Windows/JobsHotspot.png)](../官网/Screenshots/Windows/JobsHotspot.png) |
 
 - 先插入具有网络功能的实体连接，例如以太网、USB 以太网或手机 USB 网络共享。普通充电线和无网络驱动的 USB 设备不能作为网络入口。
 - Wi-Fi 硬件必须存在、无线电打开，且驱动及系统策略允许创建热点。仅通过 Wi-Fi 接入互联网时，本应用不提供 Wi-Fi 转 Wi-Fi 中继。

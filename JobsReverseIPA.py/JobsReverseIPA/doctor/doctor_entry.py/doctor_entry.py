@@ -97,25 +97,41 @@ def jobs_url_render(text, color=False):
     return ''.join(output)
 
 
-def jobs_prompt_render(text, stream=None, question=False):
+def jobs_prompt_render(text, stream=None, question=False, *, tone=None):
     """根据终端能力显示完整输入提示，普通输出保留 URL 样式。"""
     stream = _jobs_prompt_sys.stdout if stream is None else stream
     plain = jobs_url_render(text, color=False)
     environment = _jobs_prompt_os.environ
-    if ('NO_COLOR' in environment or not environment.get('TERM') or
+    if ('NO_COLOR' in environment or (not environment.get('TERM') and _jobs_prompt_os.name != 'nt') or
             environment.get('TERM') == 'dumb' or environment.get('PLAIN_OUTPUT') == '1' or
             environment.get('IS_SOURCETREE_RUNTIME') == '1' or
             any(key.upper().startswith(('SOURCETREE', 'SOURCE_TREE')) for key in environment) or
             not _jobs_prompt_sys.stdin.isatty() or not stream.isatty()):
         return plain
+    if _jobs_prompt_os.name == 'nt':
+        import ctypes
+        import msvcrt
+        mode = ctypes.c_ulong()
+        handle = ctypes.c_void_p(msvcrt.get_osfhandle(stream.fileno()))
+        if not ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)) or not mode.value & 4:
+            return plain
     if question:
         return f'\x1b[1;31m{plain}\x1b[0m' if plain else plain
+    if tone:
+        code = {'intro': '0;32', 'success': '1;32', 'warning': '1;33',
+                'error': '1;31', 'info': '1;34'}[tone]
+        lines = []
+        for index, line in enumerate(plain.split('\n')):
+            color = '1;32' if tone == 'intro' and index == 0 else code
+            lines.append(f'\x1b[{color}m{line}\x1b[0m' if line else '')
+        text = '\n'.join(lines)
     return jobs_url_render(text, color=True)
 
 
-def jobs_prompt_print(*values, sep=' ', end='\n', file=None, flush=False):
+# 终端样式只用于本次展示，调用端保留原始日志。
+def jobs_prompt_print(*values, sep=' ', end='\n', file=None, flush=False, tone=None):
     stream = _jobs_prompt_sys.stdout if file is None else file
-    print(jobs_prompt_render(sep.join(str(value) for value in values), stream), end=end, file=stream, flush=flush)
+    print(jobs_prompt_render(sep.join(str(value) for value in values), stream, tone=tone), end=end, file=stream, flush=flush)
 # JOBS_INPUT_CHOICE_STYLE_END
 
 
@@ -125,9 +141,9 @@ def main() -> int:
     checks, json_path, md_path = run_doctor(output_dir)
     ok_count = sum(1 for item in checks if item.status == "ok")
     missing_count = len(checks) - ok_count
-    jobs_prompt_print(f"环境体检完成：可用 {ok_count} 项，缺失 {missing_count} 项")
-    jobs_prompt_print(f"JSON 报告：{json_path}")
-    jobs_prompt_print(f"Markdown 报告：{md_path}")
+    jobs_prompt_print(f"环境体检完成：可用 {ok_count} 项，缺失 {missing_count} 项", tone='warning' if missing_count else 'success')
+    jobs_prompt_print(f"JSON 报告：{json_path}", tone='info')
+    jobs_prompt_print(f"Markdown 报告：{md_path}", tone='info')
     input(jobs_prompt_render("按回车退出...", question=True))
     return 0
 

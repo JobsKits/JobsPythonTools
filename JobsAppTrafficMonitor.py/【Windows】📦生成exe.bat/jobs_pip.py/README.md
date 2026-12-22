@@ -17,6 +17,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：9（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 [上级批处理](../README.md)确认缺少依赖并取得用户确认后，使用已选虚拟环境的 Python 执行 [jobs_pip.py](./jobs_pip.py)。直接运行不安装。状态沿用父脚本的终端或日志，支持颜色的终端显示绿色退出码 `0` 和红色非零值。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、下载与验证 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->

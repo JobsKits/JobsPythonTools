@@ -79,6 +79,10 @@ jobs_terminal_style_run() {
          LC_ALL=C awk 'NF == 2 && $1 == $2 && $1 > 0 { foreground = 1 } END { exit !foreground }'; then
         jobs_terminal_style_plain "$@"
     fi
+    # Terminal.app 保留原配色，避免 OSC 探测影响按键和 ANSI 文本样式。
+    if [ "${TERM_PROGRAM:-}" = Apple_Terminal ]; then
+        exec "$@"
+    fi
     case ${JOBS_TERMINAL_STYLE_OWNER:-} in
         ''|*[!0-9]*) ;;
         *)
@@ -759,25 +763,41 @@ def jobs_url_render(text, color=False):
     return ''.join(output)
 
 
-def jobs_prompt_render(text, stream=None, question=False):
+def jobs_prompt_render(text, stream=None, question=False, *, tone=None):
     """根据终端能力显示完整输入提示，普通输出保留 URL 样式。"""
     stream = _jobs_prompt_sys.stdout if stream is None else stream
     plain = jobs_url_render(text, color=False)
     environment = _jobs_prompt_os.environ
-    if ('NO_COLOR' in environment or not environment.get('TERM') or
+    if ('NO_COLOR' in environment or (not environment.get('TERM') and _jobs_prompt_os.name != 'nt') or
             environment.get('TERM') == 'dumb' or environment.get('PLAIN_OUTPUT') == '1' or
             environment.get('IS_SOURCETREE_RUNTIME') == '1' or
             any(key.upper().startswith(('SOURCETREE', 'SOURCE_TREE')) for key in environment) or
             not _jobs_prompt_sys.stdin.isatty() or not stream.isatty()):
         return plain
+    if _jobs_prompt_os.name == 'nt':
+        import ctypes
+        import msvcrt
+        mode = ctypes.c_ulong()
+        handle = ctypes.c_void_p(msvcrt.get_osfhandle(stream.fileno()))
+        if not ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)) or not mode.value & 4:
+            return plain
     if question:
         return f'\x1b[1;31m{plain}\x1b[0m' if plain else plain
+    if tone:
+        code = {'intro': '0;32', 'success': '1;32', 'warning': '1;33',
+                'error': '1;31', 'info': '1;34'}[tone]
+        lines = []
+        for index, line in enumerate(plain.split('\n')):
+            color = '1;32' if tone == 'intro' and index == 0 else code
+            lines.append(f'\x1b[{color}m{line}\x1b[0m' if line else '')
+        text = '\n'.join(lines)
     return jobs_url_render(text, color=True)
 
 
-def jobs_prompt_print(*values, sep=' ', end='\n', file=None, flush=False):
+# 终端样式只用于本次展示，调用端保留原始日志。
+def jobs_prompt_print(*values, sep=' ', end='\n', file=None, flush=False, tone=None):
     stream = _jobs_prompt_sys.stdout if file is None else file
-    print(jobs_prompt_render(sep.join(str(value) for value in values), stream), end=end, file=stream, flush=flush)
+    print(jobs_prompt_render(sep.join(str(value) for value in values), stream, tone=tone), end=end, file=stream, flush=flush)
 # JOBS_INPUT_CHOICE_STYLE_END
 
 import argparse
@@ -872,6 +892,7 @@ def describe_build():
         "成功后更新第一层快捷入口，打开本次产物目录并启动 APP / EXE。\n"
         f"日志：{LOG}",
         flush=True,
+        tone='intro',
     )
 
 
@@ -969,7 +990,7 @@ def check_mac_signer():
         return
     signer = os.environ.get(MAC_SIGNER_ENV, "").strip()
     if not signer:
-        jobs_prompt_print("本次使用临时签名。若旧录屏授权仍显示开启，重建后需为新成品重新授权。")
+        jobs_prompt_print("本次使用临时签名。若旧录屏授权仍显示开启，重建后需为新成品重新授权。", tone='warning')
         return
     found = subprocess.run(
         ["/usr/bin/security", "find-identity", "-v", "-p", "codesigning"],
@@ -981,7 +1002,7 @@ def check_mac_signer():
     if len(matches) != 1:
         raise RuntimeError(f"{MAC_SIGNER_ENV} 必须唯一匹配钥匙串中的有效代码签名身份，可指定证书指纹。")
     os.environ[MAC_SIGNER_ENV] = matches[0]
-    jobs_prompt_print("本次使用明确指定的 MacOS 代码签名身份。")
+    jobs_prompt_print("本次使用明确指定的 MacOS 代码签名身份。", tone='info')
 
 
 def runtime_ok(python):
@@ -1074,7 +1095,7 @@ def jobs_pip_args(python):
 def prepare_python():
     current = Path(sys.executable)
     if not missing_dependencies(current):
-        jobs_prompt_print(f"✔ 复用健康构建环境 {current}")
+        jobs_prompt_print(f"✔ 复用健康构建环境 {current}", tone='success')
         return current
 
     environment = PROJECT / ".venv"
@@ -1085,17 +1106,17 @@ def prepare_python():
     adequate = runtime_ok(python)
     dependencies = missing_dependencies(python) if adequate else [item[1] for item in REQUIREMENTS]
     if not dependencies:
-        jobs_prompt_print(f"✔ 复用本工具 .venv {python}")
+        jobs_prompt_print(f"✔ 复用本工具 .venv {python}", tone='success')
         return python
 
-    jobs_prompt_print("需要在本工具虚拟环境准备：" + "、".join(dependencies))
+    jobs_prompt_print("需要在本工具虚拟环境准备：" + "、".join(dependencies), tone='warning')
     confirm("从当前 pip 配置的软件源安装必需依赖")
     if not adequate:
         backup = None
         if environment.exists():
             backup = PROJECT / f".venv-backup-{uuid4().hex[:10]}"
             environment.rename(backup)
-            jobs_prompt_print(f"已备份旧环境至 {backup}")
+            jobs_prompt_print(f"已备份旧环境至 {backup}", tone='success')
         try:
             run([current, "-m", "venv", environment])
         except (OSError, subprocess.SubprocessError, KeyboardInterrupt):
@@ -1134,7 +1155,7 @@ def check_app(output):
                 raise RuntimeError("生成文件没有 Windows EXE 文件头。")
     if not executable.is_file() or not executable.stat().st_size:
         raise RuntimeError(f"未生成可运行的主程序：{executable}")
-    jobs_prompt_print("正在验证冻结应用的图形与 MP4 编解码依赖…")
+    jobs_prompt_print("正在验证冻结应用的图形与 MP4 编解码依赖…", tone='info')
     run([executable, "--self-test"], cwd=output, extra_env={"QT_QPA_PLATFORM": "offscreen"}, timeout=50)
     return app, executable
 
@@ -1193,7 +1214,7 @@ def build(python):
         app, executable = check_app(output)
         package = pack(output, app, scratch)
         publish_shortcuts(DELIVERY, [app, package])
-    jobs_prompt_print(f"✔ 构建与成品自检通过：{output}")
+    jobs_prompt_print(f"✔ 构建与成品自检通过：{output}", tone='success')
     open_result(output, app, executable)
 
 
@@ -1216,10 +1237,10 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (Cancelled, KeyboardInterrupt) as error:
-        jobs_prompt_print(str(error) or "已取消。", file=sys.stderr)
+        jobs_prompt_print(str(error) or "已取消。", file=sys.stderr, tone='warning')
         raise SystemExit(130) from None
     except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as error:
         if logging.getLogger().handlers:
             logging.exception("构建停止")
-        jobs_prompt_print(f"✖ 构建停止：{error}\n日志：{LOG}", file=sys.stderr)
+        jobs_prompt_print(f"✖ 构建停止：{error}\n日志：{LOG}", file=sys.stderr, tone='error')
         raise SystemExit(1) from None

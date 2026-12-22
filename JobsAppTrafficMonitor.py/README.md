@@ -29,19 +29,19 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
+> 当前总行数：110（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+JobsAppTrafficMonitor 在 [**macOS**](https://www.apple.com/macos/) 使用 `nettop`，在 [**Windows**](https://www.microsoft.com/windows) 使用系统 ETW 网络事件，按 App / 进程统计上下行流量。
+
 **最低支持系统：[Windows](https://www.microsoft.com/windows) 10 64 位（x64）。** 这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
 
-JobsAppTrafficMonitor 在 [**macOS**](https://www.apple.com/macos/) 使用 `nettop`，在 [**Windows**](https://www.microsoft.com/windows) 使用系统 ETW 网络事件，按 App / 进程统计上下行流量。程序只读取进程身份与字节计数，不读取、解析或保存数据包内容。
-
-[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
-
-成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
-
-**Windows 网络采集需以管理员身份运行。** 权限不足、会话冲突或事件丢失会在窗口显示错误，空态按钮可重新加载；不会自动提权、修改用户组或把采集失败显示成零流量。[项目配置](./JobsAppTrafficMonitor/pyproject.toml)声明 `Python>=3.11`、`PySide6>=6.8,<7`；ETW 采集只用 Python 标准库与 Windows API。Windows 构建脚本安装 [**PySide6**](https://doc.qt.io/qtforpython-6/) / [**PyInstaller**](https://pyinstaller.org/)，缺少 Python 时尝试通过 [**winget**](https://learn.microsoft.com/windows/package-manager/winget/) 安装 Python 3.13。
-
-![image-20260622150607027](./JobsAppTrafficMonitor/assets/image-20260622150607027.png)
-
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、目录结构 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+**界面预览**　应用收发速率表，采用示例数据。
+
+| macOS · JobsAppTrafficMonitor | Windows · JobsAppTrafficMonitor |
+| :---: | :---: |
+| [![macOS · JobsAppTrafficMonitor](../官网/Screenshots/macOS/JobsAppTrafficMonitor.png)](../官网/Screenshots/macOS/JobsAppTrafficMonitor.png) | [![Windows · JobsAppTrafficMonitor](../官网/Screenshots/Windows/JobsAppTrafficMonitor.png)](../官网/Screenshots/Windows/JobsAppTrafficMonitor.png) |
 
 ```text
 .
@@ -68,6 +68,10 @@ JobsAppTrafficMonitor 在 [**macOS**](https://www.apple.com/macos/) 使用 `nett
 
 ## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、当前能力 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
+**Windows 网络采集需以管理员身份运行。** 权限不足、会话冲突或事件丢失会在窗口显示错误，空态按钮可重新加载；不会自动提权、修改用户组或把采集失败显示成零流量。[项目配置](./JobsAppTrafficMonitor/pyproject.toml)声明 `Python>=3.11`、`PySide6>=6.8,<7`；ETW 采集只用 Python 标准库与 Windows API。Windows 构建脚本安装 [**PySide6**](https://doc.qt.io/qtforpython-6/) / [**PyInstaller**](https://pyinstaller.org/)，缺少 Python 时尝试通过 [**winget**](https://learn.microsoft.com/windows/package-manager/winget/) 安装 Python 3.13。
+
+![image-20260622150607027](./JobsAppTrafficMonitor/assets/image-20260622150607027.png)
+
 - macOS 使用系统自带 `nettop` 获取每个进程的累计接收/发送字节数。
 - 自动计算采样字节数、实时上传/下载速度和累计流量。
 - 将 App 内的 Helper / XPC 进程归并到所属 `.app`。
@@ -79,6 +83,12 @@ JobsAppTrafficMonitor 在 [**macOS**](https://www.apple.com/macos/) 使用 `nett
 - Windows 只创建 `JobsAppTrafficMonitor.Network` 实时会话，关闭 / 退出时停止自己的会话，不接管系统 `NT Kernel Logger`，不生成 ETL 或修改持久配置。
 
 ## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、打包入口 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+程序只读取进程身份与字节计数，不读取、解析或保存数据包内容。
+
+[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
+
+成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
 
 JobsAppTrafficMonitor 不提供外层源码运行入口；用户运行程序时，应先通过对应平台脚本生成 `.dmg` 或 `.exe`，再从打包产物启动。
 

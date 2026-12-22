@@ -1,5 +1,9 @@
 # native-windows.ps1
 
+## 🔥 <span id="前言">前言</span>
+
+> 当前总行数：12（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 Windows BAT 入口共用的 PowerShell 5.1+ 原生环境引导。脚本与本 README 同包交付，不依赖 Python 才能运行。
 
 ## 接口与参数

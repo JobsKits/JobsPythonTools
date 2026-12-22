@@ -36,6 +36,8 @@ class StubRunner:
                 output = '4096 SHA256:test comment (RSA)'
             elif '-F' in args:
                 code = 0
+        elif name == 'powershell.exe' and 'JOBS_SSH_STAGED_PATH' in options['environment']:
+            output = 'JOBS_PRIVATE_ACL_OK'
         elif name == 'gh':
             if 'status' in args:
                 output = json.dumps({'hosts': {'github.com': [{'active': True, 'state': 'success'}]}})
@@ -70,7 +72,7 @@ class CoreTests(unittest.TestCase):
 
     def test_invalid_email_has_no_write(self):
         with patch('jobs_ssh_key_mgr.core.run_command', side_effect=AssertionError('must not read Git')):
-            self.assertEqual(default_email(), '295060456@qq.com')
+            self.assertEqual(default_email(), 'lg295060456@gmail.com')
         with self.assertRaises(SetupError):
             self.engine.prepare('not email', 'ed25519')
         self.assertFalse(self.engine.folder.exists())
@@ -689,3 +691,307 @@ class CoreTests(unittest.TestCase):
             result = self.engine.execute('person@example.com','ed25519')
         self.assertFalse(result.authenticated)
         self.assertIn('testing_connection',[event.key for event in self.events])
+
+
+class EmailUpdateTests(unittest.TestCase):
+    old = 'old@example.com'
+    new = 'new@example.com'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.home = Path(self.temporary.name)
+        self.events = []
+        self.requests = []
+        self.runner = StubRunner()
+        self.agent = {'ssh-ed25519 BBBB': 'other@example.com'}
+        self.choice = 'sync'
+        self.engine = SshSetup(home=self.home, emit=self.events.append, runner=self.run_tool,
+                               platform='darwin', review=self.review, log_file=self.home / 'test.log')
+        self.engine.tools = {name: '/stub/' + name for name in ('ssh-keygen', 'ssh-add', 'ssh-agent')}
+        self.folder = self.engine.folder
+        self.folder.mkdir(mode=0o700)
+        self.key = self.folder / 'id_ed25519_personal'
+        self.public = self.key.with_suffix('.pub')
+        self.seed(self.key, self.old)
+
+    def seed(self, key, email, identity='ssh-ed25519 AAAA'):
+        for file in (key, key.with_suffix('.pub')):
+            file.write_text(f'{identity} {email}\n')
+
+    def review(self, request):
+        self.requests.append(request.details)
+        request.choice = self.choice if request.details else 'continue'
+
+    def run_tool(self, args, **options):
+        if '-c' in args:
+            key = Path(args[args.index('-f') + 1])
+            self.assertNotEqual(key, self.key)
+            self.seed(key, args[args.index('-C') + 1], ' '.join(key.read_text().split()[:2]))
+        if Path(args[0]).name == 'ssh-add':
+            if self.agent is None:
+                return subprocess.CompletedProcess(args, 2, '', 'offline')
+            if '-L' in args:
+                lines = [f'{identity} {email}' for identity, email in self.agent.items()]
+                return subprocess.CompletedProcess(args, 0, '\n'.join(lines), '')
+            self.assertFalse(args[1].startswith('-'))
+            kind, blob, email = Path(args[1]).read_text().split()
+            self.agent[f'{kind} {blob}'] = email
+        result = self.runner(args, **options)
+        if '-t' in args:
+            self.seed(Path(args[args.index('-f') + 1]), self.new, 'ssh-ed25519 DDDD')
+        return result
+
+    def update(self):
+        return self.engine.key_pair(self.new, 'ed25519')
+
+    def snapshot(self):
+        return {path.name: (path.read_bytes(), path.stat().st_ino, path.stat().st_mtime_ns)
+                for path in self.folder.iterdir()}
+
+    def test_cancel_neither_publishes_nor_loads_any_key(self):
+        from jobs_ssh_key_mgr.key_update import SetupCanceled
+        self.choice = 'cancel'
+        before = self.snapshot()
+        with self.assertRaises(SetupCanceled):
+            self.update()
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.agent, {'ssh-ed25519 BBBB': 'other@example.com'})
+        self.assertEqual(self.events, [])
+        self.assertEqual(self.requests[0]['fingerprint'], 'SHA256:test')
+
+    def test_new_key_keeps_original_pair_and_agent_entry(self):
+        self.agent['ssh-ed25519 AAAA'] = self.old
+        self.choice = 'new'
+        before = self.snapshot()
+        generated = self.update()
+        self.assertNotEqual(generated, self.key)
+        self.assertEqual(self.agent['ssh-ed25519 AAAA'], self.old)
+        self.assertEqual({name: self.snapshot()[name] for name in before}, before)
+        self.assertEqual(self.update(), generated)
+        self.assertIsNone(self.requests[-1])
+
+    def test_managed_suffixes_and_legacy_ed25519_are_reused_before_any_new_name(self):
+        for name in ('id_ed25519_personal_2a744da532_9', 'id_ed25519_personal_3586226312_3',
+                     'id_ed25519_personal_a1234567890f', 'id_ed25519_personal_a1234567890f_3',
+                     'id_rsa_personal'):
+            with self.subTest(name=name):
+                key = self.folder / name
+                self.seed(key, self.new, 'ssh-ed25519 CCCC')
+                before = self.snapshot()
+                self.assertEqual(self.update(), key)
+                self.assertIsNone(self.requests[-1])
+                self.assertEqual(self.snapshot(), before)
+                key.unlink()
+                key.with_suffix('.pub').unlink()
+        self.assertFalse(any('-t' in args for args, _ in self.runner.calls))
+
+    def test_public_only_private_only_and_agent_only_drift(self):
+        for mismatch in ('public', 'private', 'agent'):
+            with self.subTest(mismatch=mismatch):
+                self.seed(self.key, self.new)
+                self.agent['ssh-ed25519 AAAA'] = self.new
+                if mismatch == 'agent':
+                    self.agent['ssh-ed25519 AAAA'] = self.old
+                else:
+                    target = self.key if mismatch == 'private' else self.public
+                    target.write_text(f'ssh-ed25519 AAAA {self.old}\n')
+                before = self.snapshot()
+                self.assertEqual(self.update(), self.key)
+                self.assertEqual(self.requests[-1][mismatch], self.old)
+                self.assertEqual(self.agent['ssh-ed25519 AAAA'], self.new)
+                self.assertEqual(self.agent['ssh-ed25519 BBBB'], 'other@example.com')
+                for name, path in (('private', self.key), ('public', self.public)):
+                    self.assertIn(self.new, path.read_text())
+                    if mismatch != name:
+                        self.assertEqual(self.snapshot()[path.name], before[path.name])
+                self.assertEqual(len(self.snapshot()), 2)
+
+    def test_rsa_windows_aliases_stay_hardlinked_and_unrelated_files_untouched(self):
+        self.engine.platform = 'win32'
+        key = self.folder / 'id_rsa_personal'
+        self.seed(key, self.old, 'ssh-rsa CCCC')
+        self.seed(self.folder / 'id_rsa', self.old)
+        self.seed(self.folder / 'id_rsa_personal_work', self.old)
+        for item in (key, key.with_suffix('.pub')):
+            os.link(item, self.folder / ('person-GitHub' + item.suffix))
+        before = self.snapshot()
+        self.assertEqual(self.engine.key_pair(self.new, 'rsa'), key)
+        for item in (key, key.with_suffix('.pub')):
+            self.assertTrue(item.samefile(self.folder / ('person-GitHub' + item.suffix)))
+            self.assertIn(self.new, item.read_text())
+        for name, info in before.items():
+            if 'GitHub' not in name and name not in (key.name, key.name + '.pub'):
+                self.assertEqual(self.snapshot()[name], info)
+
+    def test_windows_acl_failures_stop_before_copy_or_replacement(self):
+        self.engine.platform = 'win32'
+        before = self.snapshot()
+        for fail_directory in (True, False):
+            paths = []
+            def denied(args, **options):
+                if Path(args[0]).name == 'powershell.exe':
+                    path = Path(options['environment']['JOBS_SSH_STAGED_PATH'])
+                    paths.append(path)
+                    self.assertNotIn(str(path), args[-1])
+                    if path.is_dir():
+                        self.assertEqual(list(path.iterdir()), [])
+                    if path.is_dir() == fail_directory:
+                        return subprocess.CompletedProcess(args, 1, '', 'denied')
+                return self.run_tool(args, **options)
+            self.engine.runner = denied
+            with self.assertRaisesRegex(SetupError, 'email_sync_failed'):
+                self.update()
+            self.assertEqual(len(paths), 1 if fail_directory else 2)
+            self.assertEqual(self.snapshot(), before)
+
+    def test_email_case_change_also_updates_private_public_and_agent(self):
+        self.seed(self.key, self.new.upper())
+        self.agent['ssh-ed25519 AAAA'] = self.new.upper()
+        self.assertEqual(self.update(), self.key)
+        self.assertEqual(self.requests[0]['agent'], self.new.upper())
+        self.assertEqual(self.agent['ssh-ed25519 AAAA'], self.new)
+        for path in (self.key, self.public):
+            self.assertIn(self.new, path.read_text())
+
+    def test_unknown_hardlink_or_invalid_private_identity_cannot_trigger_regeneration(self):
+        extra = self.folder / 'foreign'
+        os.link(self.key, extra)
+        with self.assertRaisesRegex(SetupError, 'email_sync_failed'):
+            self.update()
+        extra.unlink()
+        self.key.write_text('ssh-ed25519 XXXX wrong@example.com\n')
+        before = self.snapshot()
+        with self.assertRaisesRegex(SetupError, 'email_sync_failed'):
+            self.update()
+        self.assertEqual(self.snapshot(), before)
+
+    def test_replaced_source_after_dialog_and_staged_wrong_fingerprint_are_rejected(self):
+        def change(request):
+            self.review(request)
+            self.public.write_text('ssh-ed25519 AAAA concurrent@example.com\n')
+        self.engine.review = change
+        with self.assertRaisesRegex(SetupError, 'email_sync_failed'):
+            self.update()
+        self.assertIn('concurrent@example.com', self.public.read_text())
+        self.engine.review = self.review
+        before = self.snapshot()
+        def wrong(args, **options):
+            result = self.run_tool(args, **options)
+            if '-lf' in args and Path(args[-1]).parent != self.folder:
+                result.stdout = '256 SHA256:other'
+            return result
+        self.engine.runner = wrong
+        with self.assertRaisesRegex(SetupError, 'email_sync_failed'):
+            self.update()
+        self.assertEqual(self.snapshot(), before)
+
+    def test_second_replace_or_agent_failure_rolls_back_and_never_regenerates(self):
+        replace = os.replace
+        def fail_public(source, target):
+            if target == self.public:
+                raise PermissionError()
+            replace(source, target)
+        before = self.snapshot()
+        with patch('jobs_ssh_key_mgr.key_update.os.replace', side_effect=fail_public):
+            with self.assertRaisesRegex(SetupError, 'email_sync_failed'):
+                self.update()
+        self.assertEqual(self.snapshot(), before)
+        def fail_agent(args, **options):
+            if args[-1] == str(self.key) and Path(args[0]).name == 'ssh-add':
+                return subprocess.CompletedProcess(args, 1, '', 'failure')
+            return self.run_tool(args, **options)
+        self.engine.runner = fail_agent
+        with self.assertRaisesRegex(SetupError, 'email_sync_failed'):
+            self.update()
+        self.assertEqual(self.snapshot(), before)
+        self.assertFalse(any('-t' in args for args, _ in self.runner.calls))
+
+    def test_unavailable_agent_reports_local_success_without_claiming_agent_success(self):
+        self.agent = None
+        self.assertEqual(self.update(), self.key)
+        keys = [event.key for event in self.events]
+        self.assertIn('agent_unavailable', keys)
+        self.assertIn('email_synced', keys)
+        self.assertNotIn('agent_loaded', keys)
+
+    def test_failed_restore_keeps_backups_and_reports_the_recovery_directory(self):
+        replace = os.replace
+        def fail_after_first(source, target):
+            if target == self.public or source.name.startswith('old-'):
+                raise PermissionError()
+            replace(source, target)
+        with patch('jobs_ssh_key_mgr.key_update.os.replace', side_effect=fail_after_first):
+            with self.assertRaisesRegex(SetupError, 'email_recovery_failed') as failure:
+                self.update()
+        backup = Path(failure.exception.event.values['path'])
+        self.assertEqual(backup.parent, self.folder)
+        self.assertIn(self.old, (backup / 'old-0').read_text())
+        self.assertIn(self.old, (backup / 'old-1').read_text())
+        self.assertFalse(any('-t' in args for args, _ in self.runner.calls))
+
+    def test_agent_readback_failure_reloads_original_after_rollback(self):
+        self.agent['ssh-ed25519 AAAA'] = self.old
+        before = self.snapshot()
+        def unreliable(args, **options):
+            if '-L' in args and self.agent['ssh-ed25519 AAAA'] == self.new:
+                return subprocess.CompletedProcess(args, 2, '', 'unavailable')
+            return self.run_tool(args, **options)
+        self.engine.runner = unreliable
+        with self.assertRaisesRegex(SetupError, 'email_sync_failed'):
+            self.update()
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual(self.agent['ssh-ed25519 AAAA'], self.old)
+        self.assertEqual(self.agent['ssh-ed25519 BBBB'], 'other@example.com')
+
+
+@unittest.skipUnless(os.name == 'posix' and all(Path('/usr/bin', name).is_file()
+                    for name in ('ssh-agent', 'ssh-keygen', 'ssh-add')), '需要独立 OpenSSH agent')
+class IsolatedAgentTests(unittest.TestCase):
+    def test_real_openssh_keeps_fingerprint_and_other_identity(self):
+        import time
+        with tempfile.TemporaryDirectory(dir='/tmp') as folder:
+            home = Path(folder)
+            socket = str(home / 'agent.sock')
+            engine = SshSetup(home=home, log_file=home / 'test.log')
+            engine.environment = {'HOME': folder, 'PATH': '/usr/bin:/bin', 'SSH_AUTH_SOCK': socket,
+                                  'SSH_ASKPASS_REQUIRE': 'never'}
+            with subprocess.Popen(['/usr/bin/ssh-agent', '-D', '-a', socket], env=engine.environment,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as agent:
+                try:
+                    for _ in range(100):
+                        if Path(socket).exists():
+                            break
+                        time.sleep(0.02)
+                    self.assertTrue(Path(socket).exists())
+                    engine.prepare('old@example.com', 'ed25519')
+                    key = engine.key_pair('old@example.com', 'ed25519')
+                    import shutil
+                    old_copy = home / 'stale'
+                    shutil.copy2(key, old_copy)
+                    other = home / 'unmanaged'
+                    self.assertEqual(engine.command('ssh-keygen', '-t', 'ed25519', '-N', '', '-f',
+                                                    str(other), '-C', 'other@example.com').returncode, 0)
+                    for path in (key, other):
+                        self.assertEqual(engine.command('ssh-add', str(path)).returncode, 0)
+                    fingerprint = engine.command('ssh-keygen', '-lf', str(key)).stdout.split()[1]
+                    engine.review = lambda request: setattr(request, 'choice', 'sync')
+                    self.assertEqual(engine.key_pair('new@example.com', 'ed25519'), key)
+                    self.assertEqual(engine.command('ssh-keygen', '-lf', str(key)).stdout.split()[1], fingerprint)
+                    self.assertEqual(engine.command('ssh-keygen', '-y', '-P', '', '-f', str(key)).stdout.strip(),
+                                     read_public_key(key))
+                    loaded = engine.command('ssh-add', '-L').stdout.splitlines()
+                    self.assertCountEqual(loaded, [read_public_key(key), read_public_key(other)])
+                    self.assertTrue(read_public_key(key).endswith(' new@example.com'))
+                    self.assertEqual(key.stat().st_mode & 0o777, 0o600)
+                    # 模拟磁盘已更新，但另一个进程刚把同一身份的旧备注重新载入。
+                    self.assertEqual(engine.command('ssh-add', str(old_copy)).returncode, 0)
+                    self.assertIn('old@example.com', engine.command('ssh-add', '-L').stdout)
+                    paths = (key, key.with_suffix('.pub'))
+                    before = [(item.stat().st_ino, item.stat().st_mtime_ns) for item in paths]
+                    self.assertEqual(engine.key_pair('new@example.com', 'ed25519'), key)
+                    self.assertEqual(before, [(item.stat().st_ino, item.stat().st_mtime_ns) for item in paths])
+                    self.assertCountEqual(engine.command('ssh-add', '-L').stdout.splitlines(), loaded)
+                finally:
+                    agent.terminate()
+                    agent.wait(timeout=5)

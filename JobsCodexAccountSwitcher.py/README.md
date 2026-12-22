@@ -27,23 +27,25 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
+> 当前总行数：136（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+使用 [**Python**](https://www.python.org/) 和 [**PySide6**](https://doc.qt.io/qtforpython-6/) 编写的 [**macOS**](https://www.apple.com/macos/) / [**Windows**](https://www.microsoft.com/windows) 账户切换工具。
+
 **最低支持系统：[Windows](https://www.microsoft.com/windows) 10 64 位（x64）。** 这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
 
-使用 [**Python**](https://www.python.org/) 和 [**PySide6**](https://doc.qt.io/qtforpython-6/) 编写的 [**macOS**](https://www.apple.com/macos/) / [**Windows**](https://www.microsoft.com/windows) 账户切换工具。适用范围限于通过 [**Google**](https://accounts.google.com/) 账户网页登录的 [**ChatGPT**](https://chatgpt.com/) 账户。通过保存、恢复 [**Codex**](https://openai.com/codex) 的文件登录缓存并重启桌面应用，减少重复浏览器授权。添加账户在独立临时 `CODEX_HOME` 中授权，不覆盖当前桌面登录文件。
-
-[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
-
-成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
-
-构建要求为 `Python>=3.11`、`PySide6>=6.8,<7`、`PyInstaller>=6.10,<7`，另含账户加密与进程依赖，详见[依赖配置](./JobsCodexAccountSwitcher/pyproject.toml)。Windows 使用 `onedir` 分发，保留 EXE 与 `_internal/` 完整目录，不能只拷 EXE。
+## 一、<span id="features">功能与工程归属</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 Token 上下行监控由同级 [JobsCodexTokenMonitor](../JobsCodexTokenMonitor.py/README.md) 独立提供；本工程只提供账户管理，不包含用量监控或钩子配置功能。启动器保留旧钩子的退役应答，避免已运行会话因缓存旧命令而报错。
 
 **兼容条件：桌面应用必须实际使用所选 Codex 数据目录中的 `auth.json`，凭据存储为 `file`。文件切换不等于桌面授权成功，真实双账户端到端切换仍需实机核验。** `keyring` / `auto` / `ephemeral` 拒绝账户操作。默认免口令，开启保护后账户库加密；不自动退出登录或撤销授权。
 
-入口导航：[功能](#features) · [账户操作](#account-operations) · [开发与打包](#development) · [数据与恢复](#data-recovery) · [验证](#verification) · [资产盘点](./项目相关报告/Codex账户切换工具资产盘点.md)。
+入口导航：[功能](#features) · [账户操作](#account-operations) · [开发与打包](#development) · [数据与恢复](#data-recovery) · [验证](#verification) · [资产盘点](./.项目相关报告/Codex账户切换工具资产盘点.md)。
 
-## 一、<span id="features">功能与工程归属</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+**界面预览**　账户列表采用两个示例账户。
+
+| macOS · JobsCodexAccountSwitcher | Windows · JobsCodexAccountSwitcher |
+| :---: | :---: |
+| [![macOS · JobsCodexAccountSwitcher](../官网/Screenshots/macOS/JobsCodexAccountSwitcher.png)](../官网/Screenshots/macOS/JobsCodexAccountSwitcher.png) | [![Windows · JobsCodexAccountSwitcher](../官网/Screenshots/Windows/JobsCodexAccountSwitcher.png)](../官网/Screenshots/Windows/JobsCodexAccountSwitcher.png) |
 
 | 功能 | 行为 |
 | --- | --- |
@@ -65,7 +67,7 @@ Token 上下行监控由同级 [JobsCodexTokenMonitor](../JobsCodexTokenMonitor.
 ```text
 JobsCodexAccountSwitcher.py/
 ├── README.md
-├── 项目相关报告/Codex账户切换工具资产盘点.md
+├── .项目相关报告/Codex账户切换工具资产盘点.md
 ├── icon.png
 ├── 【MacOS】📦生成dmg.command/【MacOS】📦生成dmg.command
 ├── 【Windows】📦生成exe.bat/【Windows】📦生成exe.bat
@@ -112,6 +114,14 @@ JobsCodexAccountSwitcher.py/
 MacOS 上两种启动入口均通过系统 `/usr/bin/open` 打开所选应用。启动时清除切换器进程继承的区域设置环境变量，Codex 使用自身和系统的语言偏好。
 
 ## 四、<span id="development">开发与打包</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+适用范围限于通过 [**Google**](https://accounts.google.com/) 账户网页登录的 [**ChatGPT**](https://chatgpt.com/) 账户。通过保存、恢复 [**Codex**](https://openai.com/codex) 的文件登录缓存并重启桌面应用，减少重复浏览器授权。添加账户在独立临时 `CODEX_HOME` 中授权，不覆盖当前桌面登录文件。
+
+[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
+
+成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
+
+构建要求为 `Python>=3.11`、`PySide6>=6.8,<7`、`PyInstaller>=6.10,<7`，另含账户加密与进程依赖，详见[依赖配置](./JobsCodexAccountSwitcher/pyproject.toml)。Windows 使用 `onedir` 分发，保留 EXE 与 `_internal/` 完整目录，不能只拷 EXE。
 
 | 入口 | 环境、操作与输出 |
 | --- | --- |
@@ -180,7 +190,7 @@ JWT 仅用于本地身份匹配，不进行服务器验签，也不代表授权�
 
 ## 六、<span id="verification">验证与常见问题</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-测试使用临时目录和虚拟授权，覆盖账户库、关闭浏览器后的取消入口、列表选中态、账户菜单、主题与语言偏好、文件操作以及进程保护。MacOS 启动已有临时原生应用的语言环境核验。真实双账户授权、Codex 重启后的界面语言和 Windows 成品运行状态见[资产盘点](./项目相关报告/Codex账户切换工具资产盘点.md#current-verification)。
+测试使用临时目录和虚拟授权，覆盖账户库、关闭浏览器后的取消入口、列表选中态、账户菜单、主题与语言偏好、文件操作以及进程保护。MacOS 启动已有临时原生应用的语言环境核验。真实双账户授权、Codex 重启后的界面语言和 Windows 成品运行状态见[资产盘点](./.项目相关报告/Codex账户切换工具资产盘点.md#current-verification)。
 
 ```shell
 cd ./JobsCodexAccountSwitcher
@@ -218,7 +228,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src .venv/bin/python \
 │   ├── scripts/
 │   ├── src/
 │   └── tests/
-├── 项目相关报告/
+├── .项目相关报告/
 └── README.md
 ```
 

@@ -32,19 +32,19 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
-**最低支持系统：** [**Windows**](https://www.microsoft.com/windows) **10 64 位（x64）**。这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
+> 当前总行数：185（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
-`JobsPythonTools.py` 是 Jobs 本地 [**Python**](https://www.python.org) 桌面工具集合，覆盖文件共享、Mock API、IPA 静态分析、按 App 流量监控、整机监控、浏览器远程协助、[**ChatGPT**](https://chatgpt.com/) 账户切换及 Token 用量监控。各工具的当前能力和详细操作入口见下方总览。
+`JobsPythonTools.py` 是 Jobs 本地 [**Python**](https://www.python.org) 桌面工具集合，覆盖文件共享、Mock API、IPA 静态分析、按 App 流量监控、整机监控、浏览器远程协助、[**ChatGPT**](https://chatgpt.com/) 账户切换及 Token 用量监控。
 
-**系统兼容范围：** 当前 EXE 以 [**Windows**](https://www.microsoft.com/windows) 10 / 11 x64 为主要构建与测试目标；Windows 打包入口不代表 XP、Vista、7、8、8.1 或所有 CPU 架构通用。多数工具使用 [**Qt 6**](https://doc.qt.io/qt-6/)，`JobsRemoteHost` 的 [**Tkinter**](https://docs.python.org/3.11/library/tkinter.html) 路线另有依赖边界，详见 [Windows 系统与架构矩阵](#windows-compatibility)。目前尚无覆盖各 Windows 版本与架构的完整实机验收结果。
-
-多数工具采用“外层交付目录 + 内层 Python 工程”结构：外层放总说明、双击入口和 `dist/YYYY.MM.DD HH-mm-ss/` 产物，内层放源码、依赖、资源、测试与构建配置；具体布局以各工具 README 为准。
-
-独立 `.command` 入口先显示内置自述：标题红色加粗，编号正文蓝色且不加粗，非彩色终端显示纯文本；在终端回车确认后执行，`Ctrl+C` 取消，缺少可交互输入时停止。各工具的源码、文档与版本统一由本仓 [**Git**](https://git-scm.com/) 管理，日常维护见 [单仓管理与文档目录](#single-repository-management)。
-
-脚本规范覆盖、验证与待处理项见[脚本统一审查](./项目相关报告/脚本统一审查.md)。
+**最低支持系统：** [**Windows**](https://www.microsoft.com/windows) **10 64 位（x64）**。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、工具总览 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+[**JobsPythonTools 官网**](https://jobskits.github.io/JobsPythonTools/) · [官网说明](./官网/README.md) · [部署记录](https://github.com/JobsKits/JobsPythonTools/actions/workflows/website-pages.yml)
+
+这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
+
+各工具的当前能力和详细操作入口见下方总览。
 
 | 工具 | 目录 | 核心用途 | 主要入口 |
 | --- | --- | --- | --- |
@@ -56,15 +56,75 @@
 | `JobsRemoteHost` | [功能与操作](./JobsRemoteHost.py/README.md) | 浏览器发起观看 / 控制申请，本机弹窗授权；局域网地址 / 临时公网链接、菜单栏 / 托盘驻留及停止服务。 | 双端打包、源码运行及协议自检入口见功能说明 |
 | `JobsCodexAccountSwitcher` | `./JobsCodexAccountSwitcher.py/` | ChatGPT（原CodeX）账户切换工具。支持 Google 账户网页登录、保存本地登录态、切换并重启应用。标题问号提供使用说明，可选口令保护和液态玻璃主题。 | [说明](./JobsCodexAccountSwitcher.py/README.md)、双端打包入口 |
 | `JobsCodexTokenMonitor` | `./JobsCodexTokenMonitor.py/` | 独立显示 Codex 每轮输入 / 输出 Token；主面板常驻“窗口置顶”复选框，主题及会话联动统一从 `⋯ → 设置…` 进入。 | [说明](./JobsCodexTokenMonitor.py/README.md)、双端打包入口 |
-| `JobsSSHKeyMgr` | [功能与操作](./JobsSSHKeyMgr.py/README.md) | 可编辑邮箱、GitHub SSH 生成 / 复用与配置、agent、GitHub 登记和验证；十语言、三主题、主页面公钥复制面板、算法推荐、独立 SSH 重测及 Token 网页。 | 双端源码运行与打包入口，Windows 原生桌面验收待执行 |
+| `JobsSSHKeyMgr` | [功能与操作](./JobsSSHKeyMgr.py/README.md) | 邮箱冲突时可同步备注并核验指纹或保留旧密钥另建，支持 SSH 配置、agent、GitHub 登记和验证；十语言、三主题、主页面公钥复制面板、算法推荐、独立 SSH 重测及 Token 网页。 | 双端源码运行与打包入口，Windows 原生桌面验收待执行 |
 | `JobsHotspot` | [功能与操作](./JobsHotspot.py/README.md) | 有线／USB 网络转 Wi-Fi 热点，突出入口／出口流量、图文诊断、圆形开关、状态栏／托盘及十语言三主题。 | [MacOS](./JobsHotspot.py/【MacOS】📦生成dmg.command/README.md) / [Windows](./JobsHotspot.py/【Windows】📦生成exe.bat/README.md) 本机打包；真实启停需目标机验收 |
+| `JobsNetScoper` | [功能与操作](./JobsNetScoper.py/README.md) | 查看网络拓扑、设备清单和接入关系，支持导入报告与离线分析。 | [macOS](./JobsNetScoper.py/【MacOS】启动网络拓扑.command/README.md) / [Windows](./JobsNetScoper.py/【Windows】启动网络拓扑.bat/README.md) |
 | `JobsScreenCapture` | [功能与操作](./JobsScreenCapture.py/README.md) | 框选后可截图或录制带系统声音的 MP4，支持截图标注和置顶贴图。 | [MacOS 打包](./JobsScreenCapture.py/【MacOS】📦生成dmg.command/README.md) / [WindowsOS 打包](./JobsScreenCapture.py/【Windows】📦生成exe.bat/README.md) |
 
-个人 SSH 图形工具与 `JobsCommand@Gits` 的 MacOS / WindowsOS 黑窗脚本分开维护；GUI 内嵌跨端实现，不依赖 Gits 仓库位置；本工具由总仓作为普通源码目录管理。默认邮箱为 `295060456@qq.com`，用户可编辑；已有保存邮箱优先恢复。
+<details>
+<summary>查看 12 款工具的 macOS 与 Windows 界面</summary>
+
+左侧为 macOS，右侧为 Windows 11 虚拟机。两端使用同一组演示数据，在隔离环境中运行源码并截取窗口。点击图片可查看原图。成品打包、系统权限和完整操作流程的验证范围见各工具说明。
+
+| macOS · LANFileServer | Windows · LANFileServer |
+| :---: | :---: |
+| [![macOS · LANFileServer](./官网/Screenshots/macOS/LANFileServer.png)](./官网/Screenshots/macOS/LANFileServer.png) | [![Windows · LANFileServer](./官网/Screenshots/Windows/LANFileServer.png)](./官网/Screenshots/Windows/LANFileServer.png) |
+
+| macOS · JobsMockTool | Windows · JobsMockTool |
+| :---: | :---: |
+| [![macOS · JobsMockTool](./官网/Screenshots/macOS/JobsMockTool.png)](./官网/Screenshots/macOS/JobsMockTool.png) | [![Windows · JobsMockTool](./官网/Screenshots/Windows/JobsMockTool.png)](./官网/Screenshots/Windows/JobsMockTool.png) |
+
+| macOS · JobsRemoteHost | Windows · JobsRemoteHost |
+| :---: | :---: |
+| [![macOS · JobsRemoteHost](./官网/Screenshots/macOS/JobsRemoteHost.png)](./官网/Screenshots/macOS/JobsRemoteHost.png) | [![Windows · JobsRemoteHost](./官网/Screenshots/Windows/JobsRemoteHost.png)](./官网/Screenshots/Windows/JobsRemoteHost.png) |
+
+| macOS · JobsHotspot | Windows · JobsHotspot |
+| :---: | :---: |
+| [![macOS · JobsHotspot](./官网/Screenshots/macOS/JobsHotspot.png)](./官网/Screenshots/macOS/JobsHotspot.png) | [![Windows · JobsHotspot](./官网/Screenshots/Windows/JobsHotspot.png)](./官网/Screenshots/Windows/JobsHotspot.png) |
+
+| macOS · JobsSystemMonitor | Windows · JobsSystemMonitor |
+| :---: | :---: |
+| [![macOS · JobsSystemMonitor](./官网/Screenshots/macOS/JobsSystemMonitor.png)](./官网/Screenshots/macOS/JobsSystemMonitor.png) | [![Windows · JobsSystemMonitor](./官网/Screenshots/Windows/JobsSystemMonitor.png)](./官网/Screenshots/Windows/JobsSystemMonitor.png) |
+
+| macOS · JobsAppTrafficMonitor | Windows · JobsAppTrafficMonitor |
+| :---: | :---: |
+| [![macOS · JobsAppTrafficMonitor](./官网/Screenshots/macOS/JobsAppTrafficMonitor.png)](./官网/Screenshots/macOS/JobsAppTrafficMonitor.png) | [![Windows · JobsAppTrafficMonitor](./官网/Screenshots/Windows/JobsAppTrafficMonitor.png)](./官网/Screenshots/Windows/JobsAppTrafficMonitor.png) |
+
+| macOS · JobsNetScoper | Windows · JobsNetScoper |
+| :---: | :---: |
+| [![macOS · JobsNetScoper](./官网/Screenshots/macOS/JobsNetScoper.png)](./官网/Screenshots/macOS/JobsNetScoper.png) | [![Windows · JobsNetScoper](./官网/Screenshots/Windows/JobsNetScoper.png)](./官网/Screenshots/Windows/JobsNetScoper.png) |
+
+| macOS · JobsScreenCapture | Windows · JobsScreenCapture |
+| :---: | :---: |
+| [![macOS · JobsScreenCapture](./官网/Screenshots/macOS/JobsScreenCapture.png)](./官网/Screenshots/macOS/JobsScreenCapture.png) | [![Windows · JobsScreenCapture](./官网/Screenshots/Windows/JobsScreenCapture.png)](./官网/Screenshots/Windows/JobsScreenCapture.png) |
+
+| macOS · JobsSSHKeyMgr | Windows · JobsSSHKeyMgr |
+| :---: | :---: |
+| [![macOS · JobsSSHKeyMgr](./官网/Screenshots/macOS/JobsSSHKeyMgr.png)](./官网/Screenshots/macOS/JobsSSHKeyMgr.png) | [![Windows · JobsSSHKeyMgr](./官网/Screenshots/Windows/JobsSSHKeyMgr.png)](./官网/Screenshots/Windows/JobsSSHKeyMgr.png) |
+
+| macOS · JobsReverseIPA | Windows · JobsReverseIPA |
+| :---: | :---: |
+| [![macOS · JobsReverseIPA](./官网/Screenshots/macOS/JobsReverseIPA.png)](./官网/Screenshots/macOS/JobsReverseIPA.png) | [![Windows · JobsReverseIPA](./官网/Screenshots/Windows/JobsReverseIPA.png)](./官网/Screenshots/Windows/JobsReverseIPA.png) |
+
+| macOS · JobsCodexTokenMonitor | Windows · JobsCodexTokenMonitor |
+| :---: | :---: |
+| [![macOS · JobsCodexTokenMonitor](./官网/Screenshots/macOS/JobsCodexTokenMonitor.png)](./官网/Screenshots/macOS/JobsCodexTokenMonitor.png) | [![Windows · JobsCodexTokenMonitor](./官网/Screenshots/Windows/JobsCodexTokenMonitor.png)](./官网/Screenshots/Windows/JobsCodexTokenMonitor.png) |
+
+| macOS · JobsCodexAccountSwitcher | Windows · JobsCodexAccountSwitcher |
+| :---: | :---: |
+| [![macOS · JobsCodexAccountSwitcher](./官网/Screenshots/macOS/JobsCodexAccountSwitcher.png)](./官网/Screenshots/macOS/JobsCodexAccountSwitcher.png) | [![Windows · JobsCodexAccountSwitcher](./官网/Screenshots/Windows/JobsCodexAccountSwitcher.png)](./官网/Screenshots/Windows/JobsCodexAccountSwitcher.png) |
+
+</details>
+
+个人 SSH 图形工具与 `JobsCommand@Gits` 的 MacOS / WindowsOS 黑窗脚本分开维护；GUI 内嵌跨端实现，不依赖 Gits 仓库位置；本工具由总仓作为普通源码目录管理。默认邮箱为 `lg295060456@gmail.com`，用户可编辑；已有保存邮箱优先恢复。
 
 账户切换与 Token 监控是两个独立 Python 工程，各有源码、依赖、测试、APP / EXE 和分发包。Token 工具不依赖账户工具；可以只安装其中一个。各工具均为本总仓的普通源码目录；独立构建、安装和运行能力保留，版本统一在总仓审阅与提交。
 
 ## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、目录结构 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+多数工具采用“外层交付目录 + 内层 Python 工程”结构：外层放总说明、双击入口和 `dist/YYYY.MM.DD HH-mm-ss/` 产物，内层放源码、依赖、资源、测试与构建配置；具体布局以各工具 README 为准。
+
+独立 `.command` 入口先显示内置自述：标题红色加粗，编号正文蓝色且不加粗，非彩色终端显示纯文本；在终端回车确认后执行，`Ctrl+C` 取消，缺少可交互输入时停止。各工具的源码、文档与版本统一由本仓 [**Git**](https://git-scm.com/) 管理，日常维护见 [单仓管理与文档目录](#single-repository-management)。
 
 ```text
 .
@@ -88,6 +148,8 @@
 - `./*/README.md`：每个工具自己的完整说明，包含运行方式、输出目录、日志位置和风险边界。
 
 ## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、运行与打包 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+**系统兼容范围：** 当前 EXE 以 [**Windows**](https://www.microsoft.com/windows) 10 / 11 x64 为主要构建与测试目标；Windows 打包入口不代表 XP、Vista、7、8、8.1 或所有 CPU 架构通用。多数工具使用 [**Qt 6**](https://doc.qt.io/qt-6/)，`JobsRemoteHost` 的 [**Tkinter**](https://docs.python.org/3.11/library/tkinter.html) 路线另有依赖边界，详见 [Windows 系统与架构矩阵](#windows-compatibility)。目前尚无覆盖各 Windows 版本与架构的完整实机验收结果。
 
 ### <span id="jobs-toc-heading-5" data-jobs-toc="v2">3.1、macOS <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
@@ -164,6 +226,8 @@ output/
 - 当前构建脚本生成的 macOS / Windows 成品通常没有正式代码签名；公开分发前需要按平台补齐签名和公证。
 
 ## <span id="jobs-toc-heading-10" data-jobs-toc="v2">六、维护说明 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+脚本规范覆盖、验证与待处理项见[脚本统一审查](./.项目相关报告/脚本统一审查.md)。
 
 - 新增工具时优先保持同类结构：`ToolName.py/README.md`、`【MacOS】📦生成dmg.command`、`【Windows】📦生成exe.bat`、`ToolName/`。
 - 外层 README 负责用户运行前说明；内层 Python 工程负责源码、依赖、测试和构建细节。

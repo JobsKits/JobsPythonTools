@@ -4,7 +4,19 @@
 
 JOBSNETSCOPE_UV_RELEASES=https://github.com/astral-sh/uv/releases
 
-# Print plain diagnostics; styling is limited to the interactive installation question.
+# Called only when formatting a diagnostic for stderr. Keep machine output plain.
+jobsnetscope_exit_value() {
+  if [ -t 2 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR+x}" ] &&
+     [ "${PLAIN_OUTPUT:-0}" != 1 ] && [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ] &&
+     ! env | LC_ALL=C grep -iE '^(SOURCETREE|SOURCE_TREE)' >/dev/null; then
+    case "$1" in
+      0) printf '\033[1;32m%s\033[0m' "$1" ;;
+      *) printf '\033[1;31m%s\033[0m' "$1" ;;
+    esac
+  else
+    printf '%s' "$1"
+  fi
+}
 jobsnetscope_native_note() {
   printf '%s\n' "$*" >&2
 }
@@ -104,8 +116,10 @@ jobsnetscope_confirm_native_install() {
     jobsnetscope_native_note '没有交互终端，不能确认安装。请在终端中重新运行此入口。'
     return 2
   fi
-  if [ -t 2 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] && [ "${NO_COLOR+x}" != x ]; then
-    printf '\033[1;36m准备上述应用环境？\033[0m \033[1;32m直接回车安装\033[0m / \033[1;31m任意字符后回车取消\033[0m：' >&2
+  if [ -t 0 ] && [ -t 2 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] && [ "${NO_COLOR+x}" != x ] &&
+     [ "${PLAIN_OUTPUT:-0}" != 1 ] && [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ] &&
+     ! env | LC_ALL=C grep -iE '^(SOURCETREE|SOURCE_TREE)' >/dev/null; then
+    printf '\033[1;31m%s\033[0m' '准备上述应用环境？直接回车安装 / 任意字符后回车取消：' >&2
   else
     printf '%s' '准备上述应用环境？直接回车安装 / 任意字符后回车取消：' >&2
   fi
@@ -286,7 +300,7 @@ jobsnetscope_install_uv() (
   jobs_uv_version=$(jobsnetscope_resolve_uv_release "$jobs_uv_log") || {
     jobs_resolve_status=$?
     cat "$jobs_uv_log" >&2
-    jobsnetscope_native_note "无法确认 uv 官方稳定版本（退出码 ${jobs_resolve_status}）。日志：$jobs_uv_log"
+    jobsnetscope_native_note "无法确认 uv 官方稳定版本（退出码 $(jobsnetscope_exit_value "$jobs_resolve_status")）。日志：$jobs_uv_log"
     return "$jobs_resolve_status"
   }
   jobs_uv_release="$JOBSNETSCOPE_UV_RELEASES/download/$jobs_uv_version"
@@ -349,7 +363,7 @@ jobsnetscope_install_python() {
   jobs_python_status=$?
   if [ "$jobs_python_status" -ne 0 ]; then
     cat "$jobs_native_log" >&2
-    jobsnetscope_native_note "Python 下载/安装失败（退出码 ${jobs_python_status}），日志：$jobs_native_log"
+    jobsnetscope_native_note "Python 下载/安装失败（退出码 $(jobsnetscope_exit_value "$jobs_python_status")），日志：$jobs_native_log"
     return "$jobs_python_status"
   fi
   PYTHON_BIN=$(UV_PYTHON_INSTALL_DIR="$jobs_install_root/Python" "$JOBSNETSCOPE_UV" python find 3.13 \

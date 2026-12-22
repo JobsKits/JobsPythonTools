@@ -18,6 +18,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：12（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 用隔离夹具验证构建流程和失败保护。解析生成的 MacOS 构建配置，核对「ChatGPT（原CodeX）账户切换工具」的应用名称与显示名称、原有 Bundle ID、文件名、图标和语言菜单国旗资源路径。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与调用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->

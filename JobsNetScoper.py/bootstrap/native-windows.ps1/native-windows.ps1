@@ -109,18 +109,29 @@ function Get-JobsUvTarget {
 # Obtain one explicit authorization covering uv, compatible Python and this action's dependencies.
 function Confirm-JobsInstall {
     param([string]$Cache)
-    Write-Host '没有找到可启动环境体检的 Python 3.10+。'
-    Write-Host '将下载 uv、兼容 Python 和本次所需 Python 依赖，仅用于 JobsNetScoper。'
-    Write-Host "uv 优先复用健康版本，缺失时查询官方稳定发布；Python：3.13；目录：$Cache"
-    Write-Host "uv 来源：$UvReleaseApi"
-    Write-Host '仅在中国大陆且取得官方 SHA-256 后尝试山东大学镜像，其他地区只用官方源。'
-    Write-Host 'Python 来源：uv 内置的 python-build-standalone 发布清单。'
-    Write-Host '不会替换系统 Python、修改 PATH / PowerShell 配置、注册 Python 或安装抓包驱动。'
+    $introStyle = @{}
+    if ($Host.Name -eq 'ConsoleHost' -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected -and
+        !(Test-Path Env:NO_COLOR) -and $env:PLAIN_OUTPUT -ne '1' -and $env:TERM -ne 'dumb' -and
+        ($env:OS -eq 'Windows_NT' -or $env:TERM) -and $env:IS_SOURCETREE_RUNTIME -ne '1' -and
+        -not ([Environment]::GetEnvironmentVariables().Keys -match '^SOURCE_?TREE')) {
+        $introStyle.ForegroundColor = 'Green'
+    }
+    Write-Host @introStyle '没有找到可启动环境体检的 Python 3.10+。'
+    Write-Host @introStyle '将下载 uv、兼容 Python 和本次所需 Python 依赖，仅用于 JobsNetScoper。'
+    Write-Host @introStyle "uv 优先复用健康版本，缺失时查询官方稳定发布；Python：3.13；目录：$Cache"
+    Write-Host @introStyle "uv 来源：$UvReleaseApi"
+    Write-Host @introStyle '仅在中国大陆且取得官方 SHA-256 后尝试山东大学镜像，其他地区只用官方源。'
+    Write-Host @introStyle 'Python 来源：uv 内置的 python-build-standalone 发布清单。'
+    Write-Host @introStyle '不会替换系统 Python、修改 PATH / PowerShell 配置、注册 Python 或安装抓包驱动。'
     if ([Console]::IsInputRedirected) { throw '没有交互终端，不能确认安装。请在终端中重新运行此入口。' }
-    Write-Host '准备上述应用环境？' -NoNewline -ForegroundColor Cyan
-    Write-Host '直接回车安装' -NoNewline -ForegroundColor Green
-    Write-Host ' / ' -NoNewline
-    Write-Host '任意字符后回车取消：' -NoNewline -ForegroundColor Red
+    $prompt = '准备上述应用环境？直接回车安装 / 任意字符后回车取消：'
+    if (!$introStyle.Count) {
+        [Console]::Write($prompt)
+    } elseif ($Host.UI.PSObject.Properties['SupportsVirtualTerminal'] -and $Host.UI.SupportsVirtualTerminal) {
+        [Console]::Write([string][char]27 + '[1;31m' + $prompt + [char]27 + '[0m')
+    } else {
+        Write-Host $prompt -ForegroundColor Red -NoNewline
+    }
     $answer = [Console]::ReadLine()
     if ($null -eq $answer -or $answer.Length -ne 0) { throw '安装已取消；没有下载或修改环境。' }
 }

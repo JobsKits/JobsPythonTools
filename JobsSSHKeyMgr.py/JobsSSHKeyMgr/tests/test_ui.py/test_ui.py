@@ -763,7 +763,7 @@ class UiTests(unittest.TestCase):
                 self.assertIn(messages[key].format(detail='E_GH_AUTH_RESPONSE'), history)
 
     def test_generate_row_and_four_icon_actions_with_conditional_copy(self):
-        self.assertEqual(self.window.email.text(), '295060456@qq.com')
+        self.assertEqual(self.window.email.text(), 'lg295060456@gmail.com')
         actions = [self.window.copy_button, self.window.folder, self.window.github, self.window.tokens]
         self.assertEqual(self.window.action_buttons, actions)
         self.assertEqual(self.window.buttons, [self.window.generate, *actions])
@@ -1265,19 +1265,81 @@ class UiTests(unittest.TestCase):
     def test_default_email_is_real_editable_value_with_muted_theme_color(self):
         for theme,muted,normal,disabled in [('light','#52647d','#202c3d','#7a8494'),('dark','#a7b3c7','#edf1f7','#768298')]:
             self.window.theme.setCurrentIndex(self.window.theme.findData(theme))
-            self.window.email.setText('295060456@qq.com')
+            self.window.email.setText('lg295060456@gmail.com')
             self.app.processEvents()
-            self.assertEqual(self.window.email.text(),'295060456@qq.com')
+            self.assertEqual(self.window.email.text(),'lg295060456@gmail.com')
             self.assertEqual(self.window.email.palette().color(QPalette.ColorRole.Text).name(),muted)
             self.assertEqual(self.window.email.objectName(),'defaultEmail')
             self.window.email.setText('another@example.com')
             self.app.processEvents()
             self.assertEqual(self.window.email.palette().color(QPalette.ColorRole.Text).name(),normal)
-            self.window.email.setText('295060456@qq.com')
+            self.window.email.setText('lg295060456@gmail.com')
             self.window.email.setEnabled(False)
             self.app.processEvents()
             self.assertEqual(self.window.email.palette().color(QPalette.ColorGroup.Disabled,QPalette.ColorRole.Text).name(),disabled)
             self.window.email.setEnabled(True)
             self.window.email.selectAll()
-            self.assertEqual(self.window.email.selectedText(),'295060456@qq.com')
+            self.assertEqual(self.window.email.selectedText(),'lg295060456@gmail.com')
             self.assertNotEqual(self.window.email.palette().color(QPalette.ColorRole.Highlight).name(),self.window.email.palette().color(QPalette.ColorRole.HighlightedText).name())
+
+    def test_email_dialog_translations_safe_default_and_explicit_actions(self):
+        details = dict(name='id_ed25519_personal', fingerprint='SHA256:example', public='old@example.com',
+                       private='old@example.com', agent='—', email='target@example.com')
+        for language, messages in TR.items():
+            self.window.language.setCurrentIndex(self.window.language.findData(language))
+            for action, label in (('sync', 'sync_email'), ('new', 'new_key'), ('cancel', 'cancel'), ('cancel', None)):
+                seen = {}
+                def answer():
+                    dialog = self.app.activeModalWidget()
+                    seen.update(prompt=dialog.text(), details=dialog.informativeText(),
+                                default=dialog.defaultButton().text(), escape=dialog.escapeButton().text())
+                    button = next((item for item in dialog.buttons() if label and item.text() == messages[label]), None)
+                    if button:
+                        button.click()
+                    else:
+                        dialog.reject()
+                QTimer.singleShot(0, answer)
+                with self.subTest(language=language, label=label):
+                    self.assertEqual(self.window.key_dialog(details), action)
+                    self.assertEqual(seen['prompt'], messages['email_conflict'])
+                    self.assertEqual(seen['details'], messages['email_conflict_details'].format(**details))
+                    self.assertEqual(seen['default'], messages['cancel'])
+                    self.assertEqual(seen['escape'], messages['cancel'])
+
+    def test_review_runs_on_window_thread_and_cancel_preserves_panel_and_history(self):
+        import time
+        from PySide6.QtCore import QThread
+        from jobs_ssh_key_mgr.key_update import KeyReview, SetupCanceled
+
+        previous = self.show_fake_public_result()
+        self.window.email.setText('target@example.com')
+        before = {key: self.settings.value(key) for key in self.settings.allKeys()}
+        history = self.window.output.toPlainText()
+        seen = []
+        class Engine:
+            def __init__(self, review, **options):
+                self.review = review
+            def execute(self, email, algorithm):
+                request = KeyReview({'email': email})
+                self.review(request)
+                seen.append(request.choice)
+                raise SetupCanceled()
+
+        def choose(details):
+            seen.append((QThread.currentThread() == self.window.thread(), details['email']))
+            return 'cancel'
+
+        with patch('jobs_ssh_key_mgr.app.SshSetup', Engine), patch.object(self.window, 'key_dialog', side_effect=choose):
+            self.window.generate.click()
+            deadline = time.monotonic() + 3
+            while self.window.worker is not None and time.monotonic() < deadline:
+                self.app.processEvents()
+                time.sleep(0.005)
+        self.assertIsNone(self.window.worker)
+        self.assertEqual(seen, [(True, 'target@example.com'), 'cancel'])
+        self.assertEqual(before, {key: self.settings.value(key) for key in self.settings.allKeys()})
+        self.assertEqual(self.window.output.toPlainText(), history)
+        self.assertIs(self.window.last_result, previous)
+        self.assertEqual(self.window.public_panel.content.toPlainText(), previous.public_key)
+        self.assertTrue(self.window.copy_button.isEnabled())
+        self.assertTrue(self.window.test_connection_button.isEnabled())

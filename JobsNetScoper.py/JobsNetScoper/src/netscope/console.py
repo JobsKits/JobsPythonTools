@@ -12,7 +12,10 @@ def safe_text(value: object) -> str:
 
 
 def _colors() -> bool:
-    if os.environ.get("NO_COLOR") or not sys.stdout.isatty():
+    if (not sys.stdin.isatty() or not sys.stdout.isatty() or "NO_COLOR" in os.environ
+            or os.environ.get("PLAIN_OUTPUT") == "1" or os.environ.get("IS_SOURCETREE_RUNTIME") == "1"
+            or any(key.upper().startswith(("SOURCETREE", "SOURCE_TREE")) for key in os.environ)
+            or os.environ.get("TERM") == "dumb" or (os.name != "nt" and not os.environ.get("TERM"))):
         return False
     if os.name == "nt":
         try:
@@ -34,7 +37,7 @@ def _colors() -> bool:
 def question(text: str) -> str:
     if not sys.stdin.isatty():
         raise RuntimeError("当前没有交互输入，已停止。请在终端运行，或使用带完整参数的命令。")
-    prompt = f"\033[1;36m{text}\033[0m" if _colors() else text
+    prompt = f"\033[1;31m{text}\033[0m" if _colors() else text
     try:
         return input(prompt)
     except EOFError as exc:
@@ -137,12 +140,9 @@ def number_with_back(text: str) -> str | None:
 def confirm(text: str, *, action: str = "继续") -> bool:
     if not sys.stdin.isatty():
         return False
+    prompt = f"{text} 直接回车{action}；输入任意字符后回车取消："
     if _colors():
-        prompt = (f"\033[1;36m{text}\033[0m "
-                  f"\033[1;32m直接回车{action}\033[0m；"
-                  "\033[1;31m输入任意字符后回车取消\033[0m：")
-    else:
-        prompt = f"{text} 直接回车{action}；输入任意字符后回车取消："
+        prompt = f"\033[1;31m{prompt}\033[0m"
     try:
         return input(prompt) == ""
     except EOFError:

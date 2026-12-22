@@ -4,7 +4,7 @@
 # - 核心用途：检查并修复 IPA 逆向分析工具所需的 Python 包、Apple CLT、Homebrew、radare2、Java、Ghidra 等环境。
 # - 影响范围：可能安装或升级 Python 包、Homebrew 公式和 Xcode Command Line Tools；默认回车执行，输入 n 才跳过。
 # - 运行提示：运行后会先打印内置自述；确认后在终端输出结果，不默认生成报告文件。
-# 仅渲染自述：标题红色加粗，编号正文蓝色常规字重；非彩色终端输出纯文本。
+# 仅渲染自述：标题绿色加粗，编号正文绿色常规字重；非彩色终端输出纯文本。
 # >>> Jobs Homebrew regional downloads >>>
 # 仅在已决定下载时查出口。响应只取地区码，不记录 IP。
 jobs_brew_region() {
@@ -772,6 +772,8 @@ jobs_terminal_style_bootstrap() {
        env | LC_ALL=C grep -qiE '^(SOURCETREE|SOURCE_TREE)'; then
         return 0
     fi
+    # Apple 终端支持 ANSI 文字颜色，跳过可能失答并吞掉按键的调色板查询。
+    [ "${TERM_PROGRAM:-}" = Apple_Terminal ] && return 0
     case ${JOBS_TERMINAL_STYLE_OWNER:-} in
         ''|*[!0-9]*) ;;
         *)
@@ -1928,9 +1930,7 @@ jobs_python_prepare_venv() {
 
 jobs_intro_style() {
   local intro_color=0
-  if [ -t 1 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] &&
-     [ -z "${NO_COLOR+x}" ] && [ "${PLAIN_OUTPUT:-0}" != 1 ] &&
-     [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]; then
+  if [ -t 1 ] && jobs_prompt_color_ready; then
     intro_color=1
   fi
   /usr/bin/awk -v color="$intro_color" -v role="${1:-body}" '
@@ -1944,7 +1944,7 @@ jobs_intro_style() {
       title = (!numbered && (role == "title" || heading))
       if (role == "auto" && !seen && !numbered) title = 1
       if ($0 !~ /^[[:space:]]*[=━─-]+[[:space:]]*$/) seen = 1
-      printf "%s%s%s\n", esc (title ? "[1;31m" : "[0;34m"), $0, esc "[0m"
+      printf "%s%s%s\n", esc (title ? "[1;32m" : "[0;32m"), $0, esc "[0m"
     }
   ' | jobs_prompt_filter
 }
@@ -2020,7 +2020,7 @@ ask_any_to_update_homebrew() {
 ask_auto_fix_mode() {
   echo ""
   warn_echo "本脚本可以自动安装缺失项，并升级已安装项。"
-  jobs_prompt_output gray_echo "直接回车会自动执行本轮所有安装 / 升级；输入 n 才进入逐项确认模式。"
+  jobs_prompt_output --question gray_echo "直接回车会自动执行本轮所有安装 / 升级；输入 n 才进入逐项确认模式。"
   local answer=""
   read -r "answer?$(jobs_prompt_render "直接回车自动修复全部；输入 n 后回车进入逐项确认模式：")" answer
   if [[ "$answer" == "n" || "$answer" == "N" ]]; then

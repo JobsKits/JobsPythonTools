@@ -20,6 +20,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：38（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 > 本目录保存语言、主题、连接测试与底部操作按钮使用的本地图标。八枚图标均来自 [**Google Material Icons**](https://github.com/google/material-design-icons) 的 Outlined 系列，保留官方原始 SVG 字节，运行时无需联网。
 
 ## 一、<span id="files">文件与来源</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

@@ -17,6 +17,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：7（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 用合成图片和 Qt 离屏窗口触发编辑器的「保存」操作，核对 PNG 文件、保存信号与编辑窗口的状态。测试覆盖保存成功、取消、写入失败及从贴图另存副本，也验证切换语言后编辑窗口保留当前工具和 JPEG 文件扩展名。
 
 ## 一、<span id="run">运行</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

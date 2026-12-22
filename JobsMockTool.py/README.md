@@ -74,38 +74,25 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
-**最低支持系统：[Windows](https://www.microsoft.com/windows) 10 64 位（x64）。** 这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
+> 当前总行数：373（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 `JobsMockTool` 是一个基于 [**Python**](https://www.python.org) + [**PySide6**](https://doc.qt.io/qtforpython-6/) 的本地 Mock API 桌面工具。
 
-[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
-
-成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
-
-工程可以整体复制或改名；[构建配置](./JobsMockTool.spec) 按自身目录定位 `app.py` 与 `icon.png`。图标随 App 打包，运行时读取包内资源，分享成品不依赖开发机源码路径；目标 Mac 的系统、架构及实际启动仍须分别验证。
-
-两端构建器生成的临时 PyInstaller 配置放在 `build/pyinstaller-spec/`，不会覆盖随源码维护的 `.spec` 配置。
-
-[依赖配置](./requirements.txt)要求 `PySide6>=6.7`、`PyInstaller>=6.0`；构建脚本使用 PATH 中的 Python，未声明固定最低 Python 版本，实际还受所选依赖约束。Windows 包含 [**Qt WebEngine**](https://doc.qt.io/qt-6/qtwebengine-index.html)，采用 `onedir` 分发，必须保留完整目录，不能只拷 EXE。
-
-它面向前端、客户端和脚本的本地联调：配置接口、请求条件和假数据后，启动本机服务，调用方即可通过 HTTP 获取配置的响应。
-
-| 功能 | 当前行为 |
-| --- | --- |
-| 接口配置 | 配置 HTTP 方法、API 路径、端口、响应头和参数说明；一个项目维护多个接口。 |
-| 服务模式 | 同一端口按路径区分接口，或每个接口使用独立端口；按钮负责启动 / 重启服务。 |
-| 条件响应 | 按 query、body、headers 匹配响应分支，每个分支独立设置状态码和数据。 |
-| 响应编辑 | 用树形结构编辑 JSON，支持模板导入 / 导出、实时预览和复制。 |
-| 请求测试 | 内置类似 [**Postman**](https://www.postman.com/) 的请求页，查看状态码、响应头和格式化响应体。 |
-| 配置保存 | 完整项目保存 / 加载为 JSON，便于重复联调和共享配置。 |
-| 界面 | 顶部显示本机时间、星期与人类可读位置；右侧嵌入可拖动 3D Earth，选项卡左对齐，编辑区随窗口伸缩，最低窗口 `1600 × 960`。 |
-| 分发 | macOS 生成 APP / DMG，Windows 生成 EXE；macOS 支持最小化后菜单栏驻留。 |
-
-3D 展示使用 `https://dragonir.github.io/3d/#/earth` 远程页面；位置识别需要网络。两者只作辅助展示，网络不可用时仍可使用本地 Mock 服务。具体接口、数据类型、条件示例、运行和打包入口见下文章节。
+**最低支持系统：[Windows](https://www.microsoft.com/windows) 10 64 位（x64）。** 这是当前最低支持目标；具体最低 build 尚未锁定，完整实机兼容性仍待验证。
 
 ---
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、项目目标 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+它面向前端、客户端和脚本的本地联调：配置接口、请求条件和假数据后，启动本机服务，调用方即可通过 HTTP 获取配置的响应。
+
+
+
+**界面预览**　接口配置页，服务尚未启动。离线时右上角显示地球模型加载提示。
+
+| macOS · JobsMockTool | Windows · JobsMockTool |
+| :---: | :---: |
+| [![macOS · JobsMockTool](../官网/Screenshots/macOS/JobsMockTool.png)](../官网/Screenshots/macOS/JobsMockTool.png) | [![Windows · JobsMockTool](../官网/Screenshots/Windows/JobsMockTool.png)](../官网/Screenshots/Windows/JobsMockTool.png) |
 
 ### <span id="jobs-toc-heading-3" data-jobs-toc="v2">1.1、核心目的 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
@@ -141,6 +128,17 @@ GET http://127.0.0.1:8765/api/users
 ---
 
 ## <span id="jobs-toc-heading-5" data-jobs-toc="v2">二、功能总览 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+| 功能 | 当前行为 |
+| --- | --- |
+| 接口配置 | 配置 HTTP 方法、API 路径、端口、响应头和参数说明；一个项目维护多个接口。 |
+| 服务模式 | 同一端口按路径区分接口，或每个接口使用独立端口；按钮负责启动 / 重启服务。 |
+| 条件响应 | 按 query、body、headers 匹配响应分支，每个分支独立设置状态码和数据。 |
+| 响应编辑 | 用树形结构编辑 JSON，支持模板导入 / 导出、实时预览和复制。 |
+| 请求测试 | 内置类似 [**Postman**](https://www.postman.com/) 的请求页，查看状态码、响应头和格式化响应体。 |
+| 配置保存 | 完整项目保存 / 加载为 JSON，便于重复联调和共享配置。 |
+| 界面 | 顶部显示本机时间、星期与人类可读位置；右侧嵌入可拖动 3D Earth，选项卡左对齐，编辑区随窗口伸缩，最低窗口 `1600 × 960`。 |
+| 分发 | macOS 生成 APP / DMG，Windows 生成 EXE；macOS 支持最小化后菜单栏驻留。 |
 
 ![image-20260602201811340](./assets/image-20260602201811340.png)
 
@@ -183,6 +181,8 @@ GET http://127.0.0.1:8765/api/users
 ---
 
 ## <span id="jobs-toc-heading-8" data-jobs-toc="v2">三、界面结构 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+3D 展示使用 `https://dragonir.github.io/3d/#/earth` 远程页面；位置识别需要网络。两者只作辅助展示，网络不可用时仍可使用本地 Mock 服务。具体接口、数据类型、条件示例、运行和打包入口见下文章节。
 
 ### <span id="jobs-toc-heading-9" data-jobs-toc="v2">3.1、顶部区域 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
@@ -585,6 +585,16 @@ dist\YYYY.MM.DD HH-mm-ss\JobsMockTool\JobsMockTool.exe
 * 核验 EXE、更新快捷方式，打开构建时间目录并启动程序；分发时保留整个目录。
 
 ## <span id="jobs-toc-heading-46" data-jobs-toc="v2">十一、依赖说明 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+[**Windows**](https://www.microsoft.com/windows) **兼容范围：当前构建与成品测试目标为 Windows 10 / 11 x64；Windows XP、Vista、7、8、8.1 不支持当前图形依赖。** [**Qt 6.8 官方 Windows 平台表**](https://doc.qt.io/qt-6.8/windows.html)列出的 x64 基线为 Windows 10 1809+ / Windows 11；本项目未锁定具体运行库版本，不能据此承诺每次构建都兼容同一最低系统版本。
+
+成品已包含 [**Python**](https://www.python.org) 与图形依赖，运行成品无需另外安装 Python；源码运行和打包才需要开发依赖。EXE 架构随构建所用 Python 和依赖 wheel 决定，x86 / ARM64 尚无统一交付验收；Windows 原生界面与分发仍须在对应目标机验证。
+
+工程可以整体复制或改名；[构建配置](./JobsMockTool.spec) 按自身目录定位 `app.py` 与 `icon.png`。图标随 App 打包，运行时读取包内资源，分享成品不依赖开发机源码路径；目标 Mac 的系统、架构及实际启动仍须分别验证。
+
+两端构建器生成的临时 PyInstaller 配置放在 `build/pyinstaller-spec/`，不会覆盖随源码维护的 `.spec` 配置。
+
+[依赖配置](./requirements.txt)要求 `PySide6>=6.7`、`PyInstaller>=6.0`；构建脚本使用 PATH 中的 Python，未声明固定最低 Python 版本，实际还受所选依赖约束。Windows 包含 [**Qt WebEngine**](https://doc.qt.io/qt-6/qtwebengine-index.html)，采用 `onedir` 分发，必须保留完整目录，不能只拷 EXE。
 
 当前依赖：
 

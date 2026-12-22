@@ -1,5 +1,9 @@
 # Windows：启动 GUI
 
+## 🔥 <span id="前言">前言</span>
+
+> 当前总行数：13（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 完整解压外层 `JobsNetScoper.py` 后运行本目录同名脚本。需要 Windows 10 1809+ / Windows 11 与系统自带的 PowerShell 5.1+。 **不需要先手动更换 Python 3.15，也不要求先安装 Homebrew。**
 
 ## 最先执行的环境体检

@@ -70,7 +70,7 @@ def run_command(arguments, *, timeout=35, environment=None):
 
 def default_email():
     """使用用户指定的可编辑默认邮箱，不受 Git 全局配置影响。"""
-    return '295060456@qq.com'
+    return 'lg295060456@gmail.com'
 
 
 def read_public_key(key: Path) -> str:
@@ -128,7 +128,8 @@ def github_auth_issue(result) -> Event | None:
 
 
 class SshSetup:
-    def __init__(self, *, home=None, emit=None, runner=run_command, platform=None, log_file=None):
+    def __init__(self, *, home=None, emit=None, runner=run_command, platform=None, log_file=None,
+                 review=None, preferred_name=''):
         self.home = home or Path.home()
         self.folder = self.home / '.ssh'
         self.emit = emit or (lambda event: None)
@@ -140,6 +141,9 @@ class SshSetup:
         self.account = ''
         self.authenticated_account = ''
         self.last_result = None
+        self.review = review
+        self.preferred_name = preferred_name
+        self._agent_synced = False
 
     def report(self, key, **values):
         self.emit(Event(key, values))
@@ -163,48 +167,38 @@ class SshSetup:
             self.tools[tool] = command_path(tool)
             if not self.tools[tool]:
                 raise SetupError('missing_tool', tool=tool)
-        if self.folder.is_symlink():
+        from .existing_public import _metadata
+        if os.path.lexists(self.folder) and _metadata(self.folder, directory=True) is None:
             raise SetupError('ssh_directory_link')
+        if self.review is None:
+            self.ensure_folder()
+
+    def ensure_folder(self):
+        from .existing_public import _metadata
         self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if _metadata(self.folder, directory=True) is None:
+            raise SetupError('ssh_directory_link')
         if self.platform != 'win32':
             self.folder.chmod(0o700)
 
-    def matches(self, key, email, algorithm):
-        public = Path(str(key) + '.pub')
-        if not key.is_file() or key.is_symlink() or not public.is_file() or public.is_symlink():
-            return False
-        try:
-            parts = public.read_text(encoding='utf-8').split()
-            if len(parts) != 3 or parts[2].casefold() != email.casefold():
-                return False
-            if parts[0] != ('ssh-ed25519' if algorithm == 'ed25519' else 'ssh-rsa'):
-                return False
-            fingerprint = self.command('ssh-keygen', '-lf', str(public))
-            if fingerprint.returncode or (algorithm == 'rsa' and not fingerprint.stdout.startswith('4096 ')):
-                return False
-            derived = self.command('ssh-keygen', '-y', '-P', '', '-f', str(key))
-            return derived.returncode == 0 and derived.stdout.split()[:2] == parts[:2]
-        except (OSError, UnicodeError, subprocess.SubprocessError):
-            return False
-
     def key_pair(self, email, algorithm):
+        from .key_update import choose_key, protect_staged
+        self._agent_synced = False
+        reusable = choose_key(self, email, algorithm)
+        if reusable is not None:
+            self.report('reused', path=str(reusable))
+            return reusable
         base = self.folder / f'id_{algorithm}_personal'
         digest = hashlib.sha256(email.casefold().encode()).hexdigest()[:10]
-        for reusable in (base, self.folder / 'id_rsa_personal'):
-            if self.matches(reusable, email, algorithm):
-                self.report('reused', path=str(reusable))
-                return reusable
         candidates = [base]
         candidates.extend(self.folder / f'{base.name}_{digest}_{index}' for index in range(1, 101))
         for key in candidates:
-            if self.matches(key, email, algorithm):
-                self.report('reused', path=str(key))
-                return key
             public = Path(str(key) + '.pub')
             if key.exists() or key.is_symlink() or public.exists() or public.is_symlink():
                 continue
             # 临时生成后硬链接原子发布，竞争时也不会覆盖已有文件。
             with tempfile.TemporaryDirectory(prefix='.jobs-key-', dir=self.folder) as temporary:
+                protect_staged(self, Path(temporary), directory=True)
                 generated = Path(temporary) / 'key'
                 arguments = ['-t', algorithm, '-C', email, '-f', str(generated), '-N', '']
                 if algorithm == 'rsa':
@@ -212,6 +206,7 @@ class SshSetup:
                 result = self.command('ssh-keygen', *arguments)
                 if result.returncode:
                     raise SetupError('failed', detail=result.stderr.strip() or 'ssh-keygen')
+                protect_staged(self, generated)
                 published_private = False
                 try:
                     os.link(generated, key)
@@ -290,6 +285,7 @@ class SshSetup:
             self.report('ssh_readme_created', path=str(readme))
 
     def load_agent(self, key):
+        from .key_update import agent_matches
         try:
             current = self.command('ssh-add', '-l')
             if current.returncode > 1 and self.platform == 'darwin':
@@ -306,7 +302,8 @@ class SshSetup:
                                  'Start-Service ssh-agent -ErrorAction Stop'], timeout=15,
                                 environment=self.environment)
             added = self.command('ssh-add', str(key), timeout=15)
-            self.report('agent_loaded' if added.returncode == 0 else 'agent_unavailable')
+            verified = added.returncode == 0 and agent_matches(self, key)
+            self.report('agent_loaded' if verified else 'agent_unavailable')
         except (OSError, subprocess.SubprocessError):
             self.report('agent_unavailable')
 
@@ -529,7 +526,8 @@ class SshSetup:
         self.last_result = SetupResult(key, public, False)
         self.write_readme(key)
         self.configure(key)
-        self.load_agent(key)
+        if not self._agent_synced:
+            self.load_agent(key)
         self.github_registration(key, email)
         self.report('testing_connection')
         try:

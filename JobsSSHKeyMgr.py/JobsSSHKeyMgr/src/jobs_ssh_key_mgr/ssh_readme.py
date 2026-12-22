@@ -27,7 +27,7 @@ def directory_readme(key: Path) -> str:
 | `id_ed25519_personal.pub` | 上述私钥对应的公钥，`.pub` 表示公钥文件。 | 将完整公钥添加到正确 GitHub 账号的 SSH 公钥设置页；复制时保留整行内容。 |
 | `known_hosts` | 保存远端服务器的主机公钥，供 SSH 校验服务器身份，防止连接到冒充的主机。 | 它用于确认服务器身份，与个人账户公钥用途不同；不需要上传到 GitHub 公钥设置页。 |
 
-选择 RSA 4096 时，个人密钥文件通常为 `id_rsa_personal` 与 `id_rsa_personal.pub`；已有同名文件时，工具会保留原文件并按实际情况使用带后缀的新文件名。上表介绍的是常见文件，是否存在以当前目录为准。
+选择 RSA 4096 时，个人密钥文件通常为 `id_rsa_personal` 与 `id_rsa_personal.pub`；已有同算法个人密钥时优先复用。邮箱不一致时，可选择同步备注并保留原指纹，或保留原文件并另建密钥。上表介绍的是常见文件，是否存在以当前目录为准。
 
 ## 二、<span id="usage">配置后的操作</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

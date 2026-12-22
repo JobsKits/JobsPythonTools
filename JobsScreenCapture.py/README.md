@@ -22,6 +22,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：50（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 Jobs Screen Capture 是一款用 Python 编写的 MacOS／WindowsOS 托盘工具。它提供日常截图、贴图和框选录制，录制时可选择是否保存系统声音。
 
 ## 一、<span id="package">成品与打包</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
@@ -37,6 +39,12 @@ Jobs Screen Capture 是一款用 Python 编写的 MacOS／WindowsOS 托盘工具
 - 若替换 APP 后开关已打开却仍然触发原生授权提示，可先退出 JobsScreenCapture，再在该页面移除旧的 `JobsScreenCapture.app` 条目。打开当前 APP 并按截图快捷键，按新提示授权后退出并重新打开。临时签名会随重新构建变化。希望多次打包沿用同一身份时，可按 [MacOS 签名说明](./【MacOS】📦生成dmg.command/README.md#codesigning) 指定自己的签名证书。[Apple 的屏幕与系统音频授权说明](https://support.apple.com/zh-cn/guide/mac-help/mchld6aa7d23/mac)
 
 ## 二、<span id="run">源码运行</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+**界面预览**　截图编辑器打开了 Token 监控窗口的示例截图。
+
+| macOS · JobsScreenCapture | Windows · JobsScreenCapture |
+| :---: | :---: |
+| [![macOS · JobsScreenCapture](../官网/Screenshots/macOS/JobsScreenCapture.png)](../官网/Screenshots/macOS/JobsScreenCapture.png) | [![Windows · JobsScreenCapture](../官网/Screenshots/Windows/JobsScreenCapture.png)](../官网/Screenshots/Windows/JobsScreenCapture.png) |
 
 源码运行需要 Python 3.11 至 3.14。以下命令从本 README 所在目录执行。安装命令只写入本工具自己的虚拟环境。
 
@@ -87,6 +95,6 @@ py -3.13 -m venv .venv
 - 可将剪贴板里的图片、图片文件、文字和颜色值贴到桌面。贴图可拖动、缩放、旋转、翻转、调透明度、取色、设鼠标穿透、隐藏、分组和再次编辑。从剪贴板贴入 GIF 文件可播放、调速与单步查看。
 - 截图历史保留本次会话最近 20 条。用托盘「屏幕贴图 → 退出时保留贴图」可以启用贴图恢复。启用后，正常退出会将贴图备份到本应用数据目录，取消勾选会清除备份。
 
-当前版本的功能清单、Snipaste 差异和平台验证范围见 [功能资产盘点](./项目相关报告/功能资产盘点.md)。[Snipaste 官方功能说明](https://www.snipaste.com/)
+当前版本的功能清单、Snipaste 差异和平台验证范围见 [功能资产盘点](./.项目相关报告/功能资产盘点.md)。[Snipaste 官方功能说明](https://www.snipaste.com/)
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

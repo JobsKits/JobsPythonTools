@@ -1,24 +1,18 @@
 # JobsNetScoper 2.1.0 Python 工程
 
+## 🔥 <span id="前言">前言</span>
+
+> 当前总行数：30（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 原生 PySide6 GUI 网络拓扑程序。完整使用说明在上一层 `README.md`，统一入口是上一层 `JobsNetScoper.py`。
 
-依赖修复需要单独下载 [**uv**](https://github.com/astral-sh/uv/releases) 时，先从官方取得对应平台归档的 SHA-256。只有明确中国大陆出口才会验证山东大学镜像样本。镜像失效则回到官方，境外或地区未知始终只在官方发布页及同一归档的 GitHub API 间切换。连续 20 秒低于 64 KiB/s 会触发切换，临时网络故障可按 `Ctrl+C` 中止重试。只有归档摘要匹配才提取指定可执行文件。
-
-GUI 运行于 64 位标准 CPython 3.10–3.14，固定 PySide6 6.10.3；Scapy 用于实时捕获与离线 PCAP 分析。完整依赖见 `requirements.txt`。默认源码 / pyz / 平台入口先执行环境体检，必要时在用户缓存补齐独立 Python 3.13 和依赖；显式 CLI 不要求 Qt。手动安装请使用兼容解释器：
-
-```bash
-python -m pip install -r requirements.txt
-PYTHONPATH=src python3 -m netscope
-PYTHONPATH=src python3 -m netscope gui --demo --theme dark
-PYTHONPATH=src python3 -m netscope gui --demo --language en
-PYTHONPATH=src python3 -m netscope interfaces
-```
-
-[自动引导](./src/netscope/bootstrap.py)仅在需要补齐依赖时选择公开索引，保留原有隔离参数。仅中国大陆出口会优先尝试清华镜像。境外或地区未知时使用 [**PyPI**](https://pypi.org/)，直连超时也不会探测大陆镜像。
-
-Windows PowerShell 设置 `$env:PYTHONPATH = Join-Path $PWD 'src'` 后执行相同 Python 命令。
-
 ## 保留的语言与捕获行为
+
+**界面预览**　网络拓扑演示，使用内置样例。
+
+| macOS · JobsNetScoper | Windows · JobsNetScoper |
+| :---: | :---: |
+| [![macOS · JobsNetScoper](../../官网/Screenshots/macOS/JobsNetScoper.png)](../../官网/Screenshots/macOS/JobsNetScoper.png) | [![Windows · JobsNetScoper](../../官网/Screenshots/Windows/JobsNetScoper.png)](../../官网/Screenshots/Windows/JobsNetScoper.png) |
 
 窗口右上角可选择简体中文、繁體中文、藏文、English、日本語、Français、Español、Deutsch、Русский、한국어，或“跟随系统”。默认跟随系统界面语言，未匹配时使用 English。选择立即生效并写入用户配置；切换时保留后台任务、当前报告、节点与视图布局、未保存的设备编辑和日志缓冲。
 
@@ -57,3 +51,23 @@ PYTHONPATH=src python3 -m netscope gui --demo --screenshot gui.png --self-test g
 ## 2.0.4
 
 右上角18px字号；图标悬停顺时针旋转；触控板双指滑动平移、捏合缩放；真实ARP应答发现；选中设备后通过系统客户端连接SMB/AFP/HTTP/HTTPS。完整说明见 `../docs/2.0.4更新说明.md`。
+
+## 五、<span id="依赖安装与启动命令">依赖安装与启动命令</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+依赖修复需要单独下载 [**uv**](https://github.com/astral-sh/uv/releases) 时，先从官方取得对应平台归档的 SHA-256。只有明确中国大陆出口才会验证山东大学镜像样本。镜像失效则回到官方，境外或地区未知始终只在官方发布页及同一归档的 GitHub API 间切换。连续 20 秒低于 64 KiB/s 会触发切换，临时网络故障可按 `Ctrl+C` 中止重试。只有归档摘要匹配才提取指定可执行文件。
+
+GUI 运行于 64 位标准 CPython 3.10–3.14，固定 PySide6 6.10.3；Scapy 用于实时捕获与离线 PCAP 分析。完整依赖见 `requirements.txt`。默认源码 / pyz / 平台入口先执行环境体检，必要时在用户缓存补齐独立 Python 3.13 和依赖；显式 CLI 不要求 Qt。手动安装请使用兼容解释器：
+
+```bash
+python -m pip install -r requirements.txt
+PYTHONPATH=src python3 -m netscope
+PYTHONPATH=src python3 -m netscope gui --demo --theme dark
+PYTHONPATH=src python3 -m netscope gui --demo --language en
+PYTHONPATH=src python3 -m netscope interfaces
+```
+
+[自动引导](./src/netscope/bootstrap.py)仅在需要补齐依赖时选择公开索引，保留原有隔离参数。仅中国大陆出口会优先尝试清华镜像。境外或地区未知时使用 [**PyPI**](https://pypi.org/)，直连超时也不会探测大陆镜像。
+
+Windows PowerShell 设置 `$env:PYTHONPATH = Join-Path $PWD 'src'` 后执行相同 Python 命令。
+
+<a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

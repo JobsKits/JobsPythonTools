@@ -19,6 +19,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：18（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 在 MacOS 本机生成 Jobs Screen Capture 的 APP 和 DMG。使用方式和录屏权限见 [工具说明](../README.md)。
 
 ## 一、<span id="run">运行与依赖</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

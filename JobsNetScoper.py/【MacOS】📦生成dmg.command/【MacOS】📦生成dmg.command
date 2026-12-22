@@ -38,7 +38,13 @@ run_application() {
 # Pause only a failed interactive launcher; never close other Terminal windows.
 show_failure() {
   if [[ -t 0 ]]; then
-    print -n -- $'\e[1;36m启动/构建未完成，按回车关闭本入口：\e[0m'
+    if [[ -t 0 && -t 1 && -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR+x}" &&
+          "${PLAIN_OUTPUT:-0}" != 1 && "${JOBS_PLAIN_OUTPUT:-0}" != 1 && "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]] &&
+       ! /usr/bin/env | LC_ALL=C /usr/bin/grep -iE '^(SOURCETREE|SOURCE_TREE)' >/dev/null; then
+      printf '\033[1;31m%s\033[0m' '启动/构建未完成，按回车关闭本入口：'
+    else
+      printf '%s' '启动/构建未完成，按回车关闭本入口：'
+    fi
     IFS= read -r answer || true
   fi
   return 1

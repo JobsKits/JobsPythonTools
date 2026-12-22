@@ -1,3 +1,4 @@
+# JobsPythonTools.py 中各工具共用这些忽略规则，源码和配置示例可随仓库分发。
 # macOS
 .DS_Store
 .AppleDouble
@@ -11,6 +12,7 @@ Icon?
 __pycache__/
 *.py[cod]
 *$py.class
+# 测试、类型检查和代码检查缓存可重建，覆盖率数据只反映本次运行。
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -51,8 +53,10 @@ output/
 *.log
 *.tmp
 *.temp
+# .env 和带后缀的环境文件可能含本机配置，默认不随源码分发。
 .env
 .env.*
+# 示例、样本和模板供其他开发者配置环境，单独放行这三种文件名。
 !.env.example
 !.env.sample
 !.env.template
@@ -79,4 +83,5 @@ output/
 /JobsRemoteHost.py/JobsRemoteHost/tools/
 /JobsRemoteHost.py/**/.build/
 /JobsRemoteHost.py/**/.swiftpm/
+# 热点工具的 work 目录只存放本机工作文件。
 /JobsHotspot.py/**/work/

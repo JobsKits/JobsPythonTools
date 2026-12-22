@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QLocale, QRect, QSettings, QThread, QTimer, QUrl, Qt, Signal
+from PySide6.QtCore import QLocale, QRect, QSettings, QThread, QTimer, QUrl, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QDesktopServices, QFont, QFontDatabase, QPalette
 from PySide6.QtWidgets import (QApplication, QComboBox, QFormLayout, QFrame, QGridLayout,
                                QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QProgressBar,
@@ -12,21 +12,26 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFormLayout, QFrame, QGr
 from .core import EMAIL, PUBLIC_KEY, Event, SetupError, SetupResult, SshSetup, default_email
 from .controls import PreferenceButton, preference_icon
 from .existing_public import find_existing_public_key
+from .key_update import SetupCanceled
 from .translations import LANGUAGE_NAMES, resolve_language, tr
 
 
 class SetupWorker(QThread):
+    review = Signal(object)
     event = Signal(object)
     completed = Signal(object)
 
     def __init__(self, email, algorithm, parent=None):
         super().__init__(parent)
         self.email, self.algorithm = email, algorithm
+        self.preferred_name = ''
 
     def run(self):
-        engine = SshSetup(emit=self.event.emit)
+        engine = SshSetup(emit=self.event.emit, review=self.review.emit, preferred_name=self.preferred_name)
         try:
             result = engine.execute(self.email, self.algorithm)
+        except SetupCanceled:
+            return
         except SetupError as error:
             self.event.emit(error.event)
             result = engine.last_result
@@ -144,6 +149,7 @@ class Window(QWidget):
         self.public_key_loader = public_key_loader or find_existing_public_key
         self.worker = None
         self.pending_result = None
+        self.pending_review = False
         self.last_result = None
         self.has_existing_key = False
         self.events = [Event('ready')]
@@ -361,28 +367,40 @@ class Window(QWidget):
             self.generate.update()
 
     def confirm_regeneration(self):
+        return self.key_dialog() == 'continue'
+
+    def key_dialog(self, conflict=None):
         dialog = QMessageBox(self)
         dialog.setOption(QMessageBox.Option.DontUseNativeDialog, True)
         dialog.setFont(self.font())
-        dialog.setWindowTitle(self.text('regenerate_title'))
+        title = self.text('email_conflict' if conflict else 'regenerate_title')
+        dialog.setWindowTitle(title)
         dialog.setIcon(QMessageBox.Icon.Warning)
         dialog.setTextFormat(Qt.TextFormat.PlainText)
         # MacOS 会省略消息框的窗口标题，确认标题也必须出现在正文中。
-        dialog.setText(self.text('regenerate_title'))
-        details = self.text('regenerate_details', email=self.email.text().strip(),
-                            algorithm=self.algorithm.currentText())
-        dialog.setInformativeText(self.text('regenerate_prompt') + '\n\n' + details)
-        confirm = dialog.addButton(self.text('regenerate'), QMessageBox.ButtonRole.AcceptRole)
-        confirm.setObjectName('danger')
-        confirm.style().unpolish(confirm)
-        confirm.style().polish(confirm)
+        dialog.setText(title)
+        if conflict:
+            dialog.setInformativeText(self.text('email_conflict_details', **conflict))
+            confirm = dialog.addButton(self.text('sync_email'), QMessageBox.ButtonRole.AcceptRole)
+            new = dialog.addButton(self.text('new_key'), QMessageBox.ButtonRole.ActionRole)
+            new.setObjectName('danger')
+        else:
+            details = self.text('regenerate_details', email=self.email.text().strip(),
+                                algorithm=self.algorithm.currentText())
+            dialog.setInformativeText(self.text('regenerate_prompt') + '\n\n' + details)
+            confirm = dialog.addButton(self.text('regenerate'), QMessageBox.ButtonRole.AcceptRole)
+            confirm.setObjectName('danger')
         cancel = dialog.addButton(self.text('cancel'), QMessageBox.ButtonRole.RejectRole)
         dialog.setDefaultButton(cancel)
         dialog.setEscapeButton(cancel)
         dialog.exec()
-        accepted = dialog.clickedButton() is confirm
+        clicked = dialog.clickedButton()
         dialog.deleteLater()
-        return accepted
+        if clicked is confirm:
+            return 'sync' if conflict else 'continue'
+        if conflict and clicked is new:
+            return 'new'
+        return 'cancel'
 
     def sync_preference_icons(self):
         color = self.palette().color(QPalette.ColorRole.PlaceholderText).name()
@@ -546,20 +564,43 @@ class Window(QWidget):
         if not EMAIL.fullmatch(address):
             self.receive(Event('invalid_email'))
             return
-        if self.has_existing_key and not self.confirm_regeneration():
-            return
-        self.last_result = None
-        self.test_connection_button.setEnabled(False)
-        self.public_panel.clear_public_key('busy')
-        self.settings.setValue('email', address)
-        self.settings.setValue('algorithm', self.algorithm.currentData())
-        self.events = [Event('busy')]
-        self.render_events()
-        for widget in (self.email, self.algorithm, *self.buttons):
+        self.pending_review = isinstance(getattr(self.worker_factory, 'review', None), Signal)
+        if not self.pending_review:
+            # 不具备只读预检的外部工作线程仍须先确认。
+            if self.has_existing_key and not self.confirm_regeneration():
+                return
+            self.begin_setup()
+        for widget in (self.email, self.algorithm, *self.buttons, self.test_connection_button):
             widget.setEnabled(False)
         self.progress.show()
         self.worker = self.worker_factory(address, self.algorithm.currentData(), self)
+        if self.pending_review:
+            self.worker.preferred_name = str(self.settings.value('last_key_name', ''))
+            # 只有后台线程等待决策。弹窗、偏好与公钥面板始终在 Qt 主线程操作。
+            self.worker.review.connect(self.review_key, Qt.ConnectionType.BlockingQueuedConnection)
         self.launch_worker()
+
+    @Slot(object)
+    def review_key(self, review):
+        if review.details:
+            choice = self.key_dialog(review.details)
+        elif self.has_existing_key and not self.confirm_regeneration():
+            return
+        else:
+            choice = 'continue'
+        if choice != 'cancel':
+            self.begin_setup()
+            review.choice = choice
+
+    def begin_setup(self):
+        self.pending_review = False
+        self.last_result = None
+        self.test_connection_button.setEnabled(False)
+        self.public_panel.clear_public_key('busy')
+        self.settings.setValue('email', self.email.text().strip())
+        self.settings.setValue('algorithm', self.algorithm.currentData())
+        self.events = [Event('busy')]
+        self.render_events()
 
     def start_connection_test(self):
         if self.worker is not None or self.last_result is None:
@@ -588,6 +629,11 @@ class Window(QWidget):
             widget.setEnabled(True)
         self.progress.hide()
         self.worker = None
+        if self.pending_review:
+            self.pending_review = False
+            self.copy_button.setEnabled(self.last_result is not None)
+            self.test_connection_button.setEnabled(self.last_result is not None)
+            return
         self.last_result = result
         if result:
             try:

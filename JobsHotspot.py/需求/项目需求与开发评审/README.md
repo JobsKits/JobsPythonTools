@@ -23,6 +23,12 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：87（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+本文记录 JobsHotspot 的需求、实现范围与验收依据。
+
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、原始需求 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
 | 文档信息 | 内容 |
 | --- | --- |
 | 项目标识 | JobsHotspot（工程标识） |
@@ -30,8 +36,6 @@
 | 需求方 | Jobs |
 | 开发及验收负责人 |  |
 | 发布版本／渠道 |  |
-
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、原始需求 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 以下原文保留用户给出的顺序及资料路径；这些绝对路径只是来源记录，软件运行不依赖它们。
 

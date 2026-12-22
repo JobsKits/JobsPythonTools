@@ -31,7 +31,13 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
-`【MacOS】build_macos.command` 将上级 `JobsMockTool` 源码打包为本机 [**macOS**](https://www.apple.com/macos/) APP 和拖拽安装 DMG。入口固定使用上级 `app.py`、`requirements.txt`、`icon.png` 和 `scripts/artifact_shortcuts.py/artifact_shortcuts.py`，适合在修改源码后生成可分发桌面程序。完整应用功能见 [JobsMockTool 总说明](../README.md)。
+> 当前总行数：49（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+`【MacOS】build_macos.command` 将上级 `JobsMockTool` 源码打包为本机 [**macOS**](https://www.apple.com/macos/) APP 和拖拽安装 DMG。
+
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、适用场景 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+入口固定使用上级 `app.py`、`requirements.txt`、`icon.png` 和 `scripts/artifact_shortcuts.py/artifact_shortcuts.py`，适合在修改源码后生成可分发桌面程序。完整应用功能见 [JobsMockTool 总说明](../README.md)。
 
 所有工程输入按脚本位置定位，生成的临时 PyInstaller 配置放在上级 `build/pyinstaller-spec/`，不会改写可随工程搬迁的源码配置 [JobsMockTool.spec](../JobsMockTool.spec)。App 图标随包携带，不依赖开发机源码目录。
 
@@ -45,8 +51,6 @@
 | 完成动作 | 产物集中到 `../dist/YYYY.MM.DD HH-mm-ss/`，更新上级快捷方式，打开产物目录并启动新 APP。 |
 
 该脚本没有子命令或独立的只读参数，直接运行即进入同一套交互构建流程；需要先阅读自述并回车确认。
-
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、适用场景 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 从当前 `JobsMockTool` 源码生成本机 APP / DMG，用于本机使用或拷贝安装。
 - 需要将 QtWebEngine 和 Python 运行时一并打入产物，使成品无需另外安装 Python 包。

@@ -19,6 +19,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：34（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 共享 GUI 使用 [**PySide6**](https://doc.qt.io/qtforpython-6/)，平台后端分别调用系统网络能力。本层是唯一 Python 工程，打包入口从外层脚本进入。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、代码地图 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
@@ -38,6 +40,12 @@
 | [scripts](./scripts/README.md) | 源码入口、构建器与快捷方式辅助模块 |
 
 ## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、源码运行与可运行测试 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+
+**界面预览**　内置热点演示，共享尚未开启。
+
+| macOS · JobsHotspot | Windows · JobsHotspot |
+| :---: | :---: |
+| [![macOS · JobsHotspot](../../官网/Screenshots/macOS/JobsHotspot.png)](../../官网/Screenshots/macOS/JobsHotspot.png) | [![Windows · JobsHotspot](../../官网/Screenshots/Windows/JobsHotspot.png)](../../官网/Screenshots/Windows/JobsHotspot.png) |
 
 在已准备好 PySide6 的 Python 3.11+ 环境中，从本工程目录执行：
 
