@@ -18,7 +18,7 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-> 当前总行数：13（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：15（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 用临时账户库验证账户操作、四种主题、十语标题与问号悬停、确认按钮实际底色和默认取消。减少透明度与系统配色变化使用测试替身，原生材质另在目标系统核验。
 
@@ -31,6 +31,12 @@
 ```shell
 cd ../..
 python -m unittest discover -s tests -t . -p "test_ui.py"
+```
+
+在 [**macOS**](https://www.apple.com/macos/) 桌面会话中，可从本说明所在目录单独验证原生窗框。测试以液态玻璃启动，缩小窗口切到白天，再放大并切回玻璃。每次检查关闭、最小化、缩放三个按钮中心实际命中的视图。离屏模式或系统辅助功能禁用材质时跳过这项检查。
+
+```shell
+(cd ../.. && env -u QT_PLUGIN_PATH -u QT_QPA_PLATFORM_PLUGIN_PATH QT_QPA_PLATFORM=cocoa .venv/bin/python -m unittest discover -s tests -t . -p "test_ui.py" -k test_macos_glass -v)
 ```
 
 测试依赖未安装时明确失败；不会自动安装依赖。测试发现由父级 `tests/__init__.py` 加载实际脚本，空集合失败，不以零用例当作通过。

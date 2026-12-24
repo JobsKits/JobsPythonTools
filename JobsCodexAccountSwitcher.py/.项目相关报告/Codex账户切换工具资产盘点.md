@@ -6,9 +6,9 @@
 
 ## 🔥 <font id=前言>前言</font>
 
-> 当前总行数：51（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：59（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
-盘点更新于 2026-12-15。功能范围为 [**Codex**](https://openai.com/codex) 账户管理、授权和桌面启动。操作与构建入口见[项目 README](../README.md)，验证状态见[本轮验证](#current-verification)。
+盘点更新于 2026-12-23。功能范围为 [**Codex**](https://openai.com/codex) 账户管理、授权和桌面启动。操作与构建入口见[项目 README](../README.md)，验证状态见[本轮验证](#current-verification)。
 
 应用显示名为“ChatGPT（原CodeX）账户切换工具”。[构建器](../JobsCodexAccountSwitcher/scripts/build.py/build.py)写入并校验应用包名称和显示名，保留原文件名、Bundle ID、偏好与账户库路径。
 
@@ -16,6 +16,7 @@
 
 | 入口 | 行为与本轮差异 | 默认值与持久化 | 生命周期 | 源码 |
 | --- | --- | --- | --- | --- |
+| macOS 原生窗框 | 红键关闭、黄键最小化、绿键全屏或缩放。首次挂载玻璃材质时隐藏空标题控件，避免它拦截按钮点击 | 保留面板内标题、原生按钮和既有主题偏好，无新增设置 | 切换主题和调整尺寸后继续隐藏空标题。切换账户时拒绝关闭，授权中关闭须确认取消 | [原生材质](../JobsCodexAccountSwitcher/src/jobs_codex_account_switcher/backdrop.py) · [关闭保护](../JobsCodexAccountSwitcher/src/jobs_codex_account_switcher/app.py) |
 | 窗口与数据目录 | 简体中文面板、无障碍标题与启动帮助使用新名称。[**MacOS**](https://www.apple.com/macos/) 窗口顶部移除旧品牌标题。清除已失效的打包验收目录，保留用户自定义目录 | 优先使用已保存的目录，其次是 `CODEX_HOME`，最后是用户 `.codex`。`--codex-home` 仅在本次启动生效。目标应用优先恢复已选路径，否则自动发现 | 启动时获取单实例锁并加载设置。成功保存或切换并请求启动后才记住操作所用的目录 | [窗口](../JobsCodexAccountSwitcher/src/jobs_codex_account_switcher/app.py) |
 | 标题后蓝底白色问号 | 将原自述移入浮层，字号缩小两点、颜色弱化。保留双击切换、首次授权与事后核验说明，补充仅适用于通过 Google 账户网页登录的账户。授权和身份判断逻辑不变 | 默认隐藏，随语言和主题更新，不保存展开状态 | 悬停或 Tab 聚焦显示，移出、失焦、点击别处、Esc 或窗口失活收起。长标题与窄窗口下两个选择器一起移至第二行 | [HelpButton 和布局](../JobsCodexAccountSwitcher/src/jobs_codex_account_switcher/app.py)、[十语目录](../JobsCodexAccountSwitcher/src/jobs_codex_account_switcher/localization.py) |
 | 是 / 否确认 | 「否」蓝底白字，「是」红底白字，按操作角色着色。各主题保留悬停、按下与焦点反馈 | 默认「否」，不记录用户确认 | 每次请求重新确认，Esc 取消，只有「是」返回同意 | [Window.message](../JobsCodexAccountSwitcher/src/jobs_codex_account_switcher/app.py)、[style_confirmation](../JobsCodexAccountSwitcher/src/jobs_codex_account_switcher/appearance.py) |
@@ -33,6 +34,16 @@
 | 右上角语言 | 简体中文、繁体中文、藏文、英语、日语、法语、西班牙语、德语、俄语和韩语 | 默认简体中文，选择存入 `QSettings` 的 `language` | 界面文本随选择更新，重启恢复 | [语言](../JobsCodexAccountSwitcher/src/jobs_codex_account_switcher/localization.py)、[窗口](../JobsCodexAccountSwitcher/src/jobs_codex_account_switcher/app.py) |
 
 ## 二、<span id="current-verification">本轮验证</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+| 2026-12-23 标题栏 | 状态 | 验证范围 |
+| --- | --- | --- |
+| 原因和回归 | 修复前 9 处均被空标题文本框挡住，修复后 9 处均命中对应按钮 | [窗口测试](../JobsCodexAccountSwitcher/tests/test_ui.py/test_ui.py)在 macOS 27.3.1 上检查玻璃启动、切到白天、再切回玻璃，窗口依次为 820 × 610、650 × 520、960 × 680。每次从原生窗框对三个按钮中心执行 `hitTest:` |
+| 成品交互 | 红键正常退出，黄键最小化并恢复，绿键全屏和缩放通过 | 按 `impeccable` 检查窗口状态与玻璃外观，保留系统控件。通过系统辅助功能操作原生按钮，确认进程退出码为 0、收到最小化与恢复通知、全屏截图宽度为 3420 像素、缩放前后宽度由 1640 变为 3316 再还原。系统共享提示会覆盖按钮，未完成打包版鼠标坐标点击 |
+| 源码测试 | Cocoa 界面 25 项通过。设置 `PIP_NO_INDEX=1` 后全套 Cocoa 88 项通过，离屏 87 项通过、跳过 1 项原生窗框测试 | 默认环境有两项[构建测试](../JobsCodexAccountSwitcher/tests/test_build_safety.py/test_build_safety.py)的模拟进程缺少 `stdout`，在原提交 `1488ec9` 同样复现。本次未修改构建器 |
+| macOS 交付 | 本机 arm64，版本 `0.2.0`。签名校验、镜像校验和只读挂载比对通过 | [构建器](../JobsCodexAccountSwitcher/scripts/build.py/build.py)生成 `dist/2026.12.23 12-39-26/`。[App](../JobsCodexAccountSwitcher.app)、安装版、移动到含中文和空格路径的副本与 [DMG](../JobsCodexAccountSwitcher.dmg) 内应用的 364 个文件和链接一致。镜像 SHA-256 为 `23606a7a7d2ac1c713fb656fde17c4c59badcfad71682aabb9c8e0d3b7e7d40e` |
+| 验收边界 | 仅修改 macOS 材质实现 | 使用临时账户库从无关目录启动。测试副本退出后系统曾按默认配置重新启动，确认空闲后关闭。未进行真实授权、切换账户或重启 ChatGPT。Windows 材质与关闭逻辑未改，未在 Windows 实机验收 |
+
+### 2026-12-15 12-45-16 验证记录
 
 | 2026-12-15 下拉修复 | 状态 | 验证范围 |
 | --- | --- | --- |

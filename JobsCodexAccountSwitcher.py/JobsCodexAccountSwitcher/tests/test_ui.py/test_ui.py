@@ -704,6 +704,51 @@ class UITests(unittest.TestCase):
         self.assertEqual(second.theme.currentIndex(), 3)
         second.close()
 
+    def test_macos_glass_keeps_native_window_buttons_clickable(self):
+        """从窗框做命中测试，直接调用按钮动作会绕过遮挡它的原生视图。"""
+        if self.app.platformName() != 'cocoa':
+            self.skipTest('需要 macOS Cocoa 原生窗框')
+
+        import ctypes as C
+        from PySide6.QtTest import QTest
+        from jobs_codex_account_switcher.appearance import GLASS
+
+        class Point(C.Structure):
+            _fields_ = [('x', C.c_double), ('y', C.c_double)]
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefs = QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat)
+            prefs.setValue('theme', GLASS)
+            window = Window(root, prefs, codex_home_override=root)
+            self.addCleanup(window.close)
+            window.show()
+            self.assertTrue(QTest.qWaitForWindowExposed(window))
+            native = window.backdrop.native
+            if not native.allowed():
+                self.skipTest('系统辅助功能已关闭玻璃材质')
+            self.assertTrue(window.backdrop.translucent)
+            send = native.send
+            content = int(window.winId())
+            ns_window = send(content, 'window')
+            for mode, width, height in ((GLASS, 820, 610), (1, 650, 520), (GLASS, 960, 680)):
+                window.theme.setCurrentIndex(mode)
+                window.resize(width, height)
+                # 窗口暴露后，AppKit 还会在下一次绘制时调整标题栏层级。
+                QTest.qWait(50)
+                frame = send(content, 'superview')
+                for index, name in enumerate(('关闭', '最小化', '缩放')):
+                    with self.subTest(theme=mode, width=width, button=name):
+                        button = send(ns_window, 'standardWindowButton:', C.c_ulong(index))
+                        self.assertTrue(button)
+                        self.assertTrue(send(button, 'isEnabled', result=C.c_bool))
+                        size = send(button, 'intrinsicContentSize', result=Point)
+                        center = send(button, 'convertPoint:toView:', Point(size.x / 2, size.y / 2),
+                                      C.c_void_p(0), result=Point)
+                        hit = send(frame, 'hitTest:', center)
+                        self.assertTrue(hit and send(hit, 'isDescendantOf:', C.c_void_p(button),
+                                                     result=C.c_bool))
+
     def test_glass_respects_accessibility_and_color_scheme_without_losing_state(self):
         from PySide6.QtCore import Qt
         from unittest.mock import Mock

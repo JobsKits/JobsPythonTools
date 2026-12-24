@@ -65,8 +65,6 @@ input::placeholder{color:var(--muted)}input:focus-visible{outline:none}
 footer{padding:26px 0 38px;color:var(--muted);border-top:1px solid var(--line);flex-wrap:wrap}
 .jump{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:grid;gap:8px;z-index:5}
 .jump a{width:44px;height:44px;box-shadow:0 3px 16px #17364313}
-:root[data-theme=glass] body{background:radial-gradient(ellipse at top right,var(--glow),transparent 76%),var(--bg);background-attachment:fixed}
-:root[data-theme=glass] :is(.item,.finder,.control){background:color-mix(in srgb,var(--surface) 65%,transparent);backdrop-filter:blur(18px)}
 html{scroll-padding-top:var(--nav-height,84px)}
 header{position:sticky;top:0;z-index:6;background:var(--bg);padding-inline:max(5%,(100% - 1312px)/2)}
 main>section[id]>:is(.bar,h2){
@@ -100,7 +98,6 @@ main>section[id] :focus-visible{scroll-margin-top:5rem}
   header nav>a:focus-visible{outline-offset:-3px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(prefers-reduced-transparency:reduce),(forced-colors:active){:root[data-theme=glass] :is(.item,.finder,.control){background:var(--surface);backdrop-filter:none}}
 
 .compare{margin-left:auto;padding:7px 0;font-size:15px;font-weight:600;color:var(--tone)}
 .compare:hover{text-decoration:underline}

@@ -39,7 +39,8 @@ class _MacMaterial:
         if enabled and not self.effect:
             content = int(panel.winId())
             host = self.send(content, 'superview')
-            if not host:
+            window = self.send(content, 'window')
+            if not host or not window:
                 return False
             # 背景在 Qt 内容视图下方，避免拦截输入或替换 Qt 持有的 contentView。
             frame = _Rect(0, 0, panel.width(), panel.height())
@@ -58,6 +59,8 @@ class _MacMaterial:
                 self.send(glass, 'setCornerRadius:', C.c_double(0), result=None)
                 self.send(effect, 'addSubview:', C.c_void_p(glass), result=None)
                 self.send(glass, 'release', result=None)
+            # 挂载材质后，空标题的文本框仍会挡住三个原生按钮，切走主题后也要保持隐藏。
+            self.send(window, 'setTitleVisibility:', C.c_long(1), result=None)  # NSWindowTitleHidden
             self.send(host, 'addSubview:positioned:relativeTo:', C.c_void_p(effect),
                       C.c_long(-1), C.c_void_p(content), result=None)
             self.send(effect, 'release', result=None)

@@ -27,7 +27,7 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：136（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：137（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 使用 [**Python**](https://www.python.org/) 和 [**PySide6**](https://doc.qt.io/qtforpython-6/) 编写的 [**macOS**](https://www.apple.com/macos/) / [**Windows**](https://www.microsoft.com/windows) 账户切换工具。
 
@@ -58,6 +58,7 @@ Token 上下行监控由同级 [JobsCodexTokenMonitor](../JobsCodexTokenMonitor.
 | 进程保护 | 关闭桌面应用前列出仍在运行的其他客户端及 PID，识别 [**VS Code**](https://code.visualstudio.com/) 的 Codex 扩展。退出相应客户端后可重新检查。写入前再次核对 |
 | 使用说明 | 鼠标悬停在标题后的蓝色问号上，查看切换、授权与账户范围说明。移开即收起。键盘可用 Tab 聚焦、Esc 收起 |
 | 界面偏好 | 右上角可选跟随系统、白天、黑夜、液态玻璃和十种界面语言。重启恢复所选偏好 |
+| macOS 窗口 | 左上角红键关闭、黄键最小化、绿键全屏，按住 Option 点绿键可缩放。切换账户时需等操作结束后再关闭。浏览器授权期间关闭会先询问是否取消授权 |
 | 下拉操作 | 菜单从按钮下沿展开，蓝底白字标出当前行。点击选项或用方向键选择后按回车确认。按 Esc 或点击其他区域可取消 |
 
 本工程是 [JobsPythonTools.py](../README.md#single-repository-management) 中的普通源码目录。源码、文档与版本由父仓统一管理，取得总仓即可获得本工具；独立运行和双端打包能力保留。忽略规则统一维护在父仓 `../.gitignore`，文档目录转换使用父仓的外置工具。
@@ -190,7 +191,7 @@ JWT 仅用于本地身份匹配，不进行服务器验签，也不代表授权�
 
 ## 六、<span id="verification">验证与常见问题</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-测试使用临时目录和虚拟授权，覆盖账户库、关闭浏览器后的取消入口、列表选中态、账户菜单、主题与语言偏好、文件操作以及进程保护。MacOS 启动已有临时原生应用的语言环境核验。真实双账户授权、Codex 重启后的界面语言和 Windows 成品运行状态见[资产盘点](./.项目相关报告/Codex账户切换工具资产盘点.md#current-verification)。
+测试使用临时目录和虚拟授权，覆盖账户库、关闭浏览器后的取消入口、列表选中态、账户菜单、主题与语言偏好、文件操作以及进程保护。macOS 原生窗口另有[标题栏按钮命中测试](./JobsCodexAccountSwitcher/tests/test_ui.py/README.md)，并已用临时原生应用核验启动语言环境。真实双账户授权、Codex 重启后的界面语言和 Windows 成品运行状态见[资产盘点](./.项目相关报告/Codex账户切换工具资产盘点.md#current-verification)。
 
 ```shell
 cd ./JobsCodexAccountSwitcher

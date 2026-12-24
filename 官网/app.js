@@ -10,10 +10,15 @@ const media = matchMedia('(prefers-color-scheme: dark)')
 const key = id => document.body.dataset.model + '.' + id
 function restore(menu) {
   try { menu.value = localStorage.getItem(key(menu.id)) || 'auto' } catch {}
-  if (!menu.value) menu.value='auto'
+  if (!menu.value) {
+    menu.value='auto'
+    if (menu===theme) {
+      try { localStorage.setItem(key(menu.id),menu.value) } catch {}
+    }
+  }
 }
 function applyTheme() {
-  root.toggleAttribute('data-dark', theme.value==='dark'||(theme.value!=='light'&&media.matches))
+  root.toggleAttribute('data-dark', theme.value==='dark'||(theme.value==='auto'&&media.matches))
   root.dataset.theme=theme.value
 }
 const header = $('header')
@@ -105,7 +110,6 @@ function localize() {
     el.title=text
   }
   input.placeholder=words[3]
-  for(let i=0;i<4;i++)theme.options[i].textContent=words[11+i]
   language.options[0].textContent='🌐 '+words[11]
   buttons.slice(1).forEach((b,i)=>b.textContent=groups.split('|')[i])
   for(const el of items)el.querySelector('p').textContent=el.dataset[lang==='zh'||lang==='tw'?'zh':'alt']
